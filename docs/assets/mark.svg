@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">things.rex</title>
+  <rect width="256" height="256" fill="#241711"/>
+  <path fill="#eac5b1" fill-rule="evenodd" d="M80 16H240V160H144V176H176V192H144V224H160V240H112V208H80V224H96V240H48V208H32V192H16V128H32V144H48V160H80ZM112 48V128H208V48Z"/>
+  <path fill="#ce903a" fill-rule="evenodd" d="M160 64H192V112H160Z"/>
+</svg>
