@@ -29,13 +29,14 @@ The order in `init.lua` counts. `setup()` reads the bindings that are there when
 - Your own bindings come first, then `setup()`.
 - A binding after `setup()` takes its key everywhere, inside things.rex too.
 - `rex.unbind` for a shared key goes after `setup()` as well, and takes the key away in both places.
+- A shortcut you set in Rex under Settings → Shortcuts wins over `init.lua`, so things.rex never gets that key.
 
 `rex keymap` lists the shared keys as `things_key` and `things_key_held`. To leave all of them alone, set `keys = false`.
 
 ## Requirements
 
 - A Mac. Things for Mac 3.26 needs [macOS 13.3](https://culturedcode.com/things/support/articles/1100684/) or newer.
-- Things for Mac 3.26 or newer. That version brought the [MCP server](https://culturedcode.com/things/support/articles/8842121/) things.rex talks to. According to its release notes the server is off by default, and you turn it on in Things → Settings → Advanced.
+- Things for Mac 3.26 or newer. That version brought the [MCP server](https://culturedcode.com/things/support/articles/8842121/) things.rex talks to. Its release notes call the server off by default and point to Things → Settings → Advanced for the setup.
 - Rex server 1.1.0-preview.2 or newer, the first with blocks written in Lua. `rex version` prints yours.
 - Rex for Mac 1.0.2-preview.1 or newer, the first that shows such blocks. It comes with that server.
 
