@@ -36,7 +36,7 @@ The order in `init.lua` counts. `setup()` reads the bindings that are there when
 ## Requirements
 
 - A Mac. Things for Mac 3.26 needs [macOS 13.3](https://culturedcode.com/things/support/articles/1100684/) or newer.
-- Things for Mac 3.26 or newer. That version brought the [MCP server](https://culturedcode.com/things/support/articles/8842121/) things.rex talks to. Its release notes call the server off by default and point to Things → Settings → Advanced for the setup.
+- Things for Mac 3.26 or newer. That version brought the [MCP server](https://culturedcode.com/things/support/articles/8842121/) things.rex talks to. The server is off by default. When something first uses it, Things asks whether an AI app may use it, and here that is things.rex. Choose Allow. This opens your to-dos to every AI app on this Mac that uses the local server, and you can change it later in Things → Settings → Advanced.
 - Rex server 1.1.0-preview.2 or newer, the first with blocks written in Lua. `rex version` prints yours.
 - Rex for Mac 1.0.2-preview.1 or newer, the first that shows such blocks. It comes with that server.
 
