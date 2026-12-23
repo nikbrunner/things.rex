@@ -180,7 +180,7 @@ The to-dos in the pictures are invented. The colors come from your terminal them
 - If Things refuses to save a text and you then close things.rex, that text is lost.
 - You can't select text in the open to-do.
 - Some keys, `⇧⌘Z` among them, I have only tested with simulated key presses.
-- Light themes can be hard to read. The selected row has color 0 of your theme as its background, and many light themes have a dark color there.
+- In a light theme the selected row has color 15 as its background. Where that is the background color of the theme too, only the bar on the left and the bold title mark it.
 - An action from your config that asks something in the command palette can't show its question when it runs from a shared key.
 - Your own action on a shared key runs once per press and doesn't repeat while you hold the key.
 

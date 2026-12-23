@@ -1,5 +1,5 @@
 -- Turns the snapshots of the store into rows to draw. The palette numbers and
--- symbols are those of design/assets/brand.md.
+-- symbols are those of design/brand.md.
 local dates = require("things.dates")
 local icons = require("things.icons")
 

@@ -1,14 +1,15 @@
 -- Spans and lines. A line is { left = spans, right = spans, rule = { from, to },
 -- selected =, chosen = { x, cells }, cursor = { x, text } }, and paint puts it on a row of
 -- a frame. Colours are the numbers of the terminal palette, by the roles in
--- design/assets/brand.md.
+-- design/brand.md.
 local icons = require("things.icons")
 
 local M = {}
 
 local style, width = rex.tui.style, rex.text.width
 
-local SELECTED = style({ bg = 0 })
+-- Color 0 is dark in a light theme too, and the text on it would be as dark.
+local SELECTED = style({ bg = { light = 15, dark = 0 } })
 local CURSOR = style({ fg = 0, bg = 11 })
 local MARGIN = 2
 -- Where a title needs the room, a box this narrow leaves out the project beside it.
