@@ -158,6 +158,10 @@ function M.bind(flavor)
 	local bindings = rex.bindings()
 	for key, default in pairs(DEFAULTS) do
 		local newest, starts_sequence, functions, spellings = nil, false, {}, { [key] = true }
+		-- Rex has its own tab shortcuts on the places of the digits, which are keys apart from these.
+		if key:find("%d$") then
+			spellings[by_place(key)] = true
+		end
 		for _, binding in ipairs(bindings) do
 			local first, rest = binding.key:match("^([^>]+)(.*)$")
 			if not binding.mode and (first == key or first == by_place(key)) then
