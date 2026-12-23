@@ -1,0 +1,949 @@
+-- Keys pressed in the whole block, on a clock and a small Things of its own.
+package.path = "lua/?.lua;" .. package.path
+
+local TODAY = "2026-12-23"
+local CHECKLIST = "checklist-items"
+local clock = 0
+
+local function plain(s)
+	return s
+end
+rex = {
+	tui = {
+		style = function()
+			return plain
+		end,
+	},
+	text = {
+		width = function(s)
+			return select(2, s:gsub("[^\128-\191]", ""))
+		end,
+		wrap = function(s)
+			return { s }
+		end,
+		truncate = function(s, cells)
+			assert(cells >= 0, cells)
+			return s:sub(1, cells)
+		end,
+		truncate_left = function(s, cells)
+			assert(cells >= 0, cells)
+			return s:sub(-cells)
+		end,
+	},
+	time = {
+		monotonic = function()
+			return clock
+		end,
+	},
+}
+local date = os.date
+os.date = function(format, time)
+	return format == "%Y-%m-%d" and TODAY or date(format, time)
+end
+
+local function eq(got, want, what)
+	if got ~= want then
+		error((what or "") .. ": got " .. tostring(got) .. ", want " .. tostring(want), 2)
+	end
+end
+
+local function copy(value)
+	if type(value) ~= "table" then
+		return value
+	end
+	local result = {}
+	for key, child in pairs(value) do
+		result[key] = copy(child)
+	end
+	return result
+end
+
+-- Drawing, which Rex also does while a key waits for Things
+
+local size = { 96, 28 }
+local draw
+
+local Frame = {}
+Frame.__index = Frame
+
+local function frame(width, height)
+	return setmetatable({ width = width, height = height }, Frame)
+end
+
+function Frame:cut_left(cells)
+	return frame(math.min(cells, self.width), self.height), frame(math.max(0, self.width - cells), self.height)
+end
+
+function Frame:cut_right(cells)
+	return frame(math.max(0, self.width - cells), self.height), frame(math.min(cells, self.width), self.height)
+end
+
+function Frame:cut_top(cells)
+	return frame(self.width, math.min(cells, self.height)), frame(self.width, math.max(0, self.height - cells))
+end
+
+function Frame:cut_bottom(cells)
+	return frame(self.width, math.max(0, self.height - cells)), frame(self.width, math.min(cells, self.height))
+end
+
+function Frame:row()
+	return frame(self.width, 1)
+end
+
+function Frame:apply() end
+
+function Frame:print(x, y, ...)
+	assert(type(x) == "number" and type(y) == "number")
+	for i = 1, select("#", ...) do
+		assert(type(select(i, ...)) == "string")
+	end
+end
+
+-- Things
+
+local things
+
+local function find(id)
+	for i, item in ipairs(things.items) do
+		if item.id == id then
+			return item, i
+		end
+	end
+end
+
+local function in_list(item, list)
+	local a = item.attributes
+	local when = a.when or ""
+	local day = when:match("^%d+-%d+-%d+")
+	if list == "all-projects" then
+		return item.type == "project" and not a.trashed
+	elseif type(list) == "table" then
+		return a["list-id"] == list.id and not a.trashed
+	elseif item.type ~= "to-do" or a.trashed then
+		return false
+	elseif list == "today" then
+		return when:find("^evening") or day and day <= TODAY
+	elseif list == "upcoming" then
+		return day and day > TODAY
+	elseif list == "inbox" then
+		return when == "" and not a["list-id"]
+	end
+	return list == when
+end
+
+local tools = {}
+
+function tools.GetSettings()
+	return {}
+end
+
+function tools.GetListContents(args)
+	local result = {}
+	for _, item in ipairs(things.items) do
+		if in_list(item, args.list == "sidebar" and "all-projects" or args.list) then
+			result[#result + 1] = item
+		end
+	end
+	return { items = result }
+end
+
+function tools.FindItems(args)
+	local result = {}
+	for _, item in ipairs(things.items) do
+		local wanted = args.parent and item.attributes["list-id"] == args.parent.id
+		for _, id in ipairs(args.ids or {}) do
+			wanted = wanted or id == item.id
+		end
+		for _, kind in ipairs(not (args.ids or args.parent) and args.types or {}) do
+			wanted = wanted or kind == item.type
+		end
+		result[#result + 1] = wanted and item or nil
+	end
+	return { items = result }
+end
+
+local function new_id()
+	things.ids = things.ids + 1
+	return "new" .. things.ids
+end
+
+function tools.CreateOrUpdateItems(args)
+	local result = { items = {}, assignedIDs = {} }
+	for i, change in ipairs(args.items) do
+		local item = find(change.id)
+		if change.operation ~= "update" then
+			item = { type = change.type, id = new_id(), attributes = {} }
+			result.assignedIDs[change.id or i] = item.id
+			table.insert(things.items, 1, item)
+		elseif not item then
+			return nil, "does not exist"
+		end
+		local stored = {}
+		for _, row in ipairs(item.attributes[CHECKLIST] or {}) do
+			stored[row.id] = row
+		end
+		for key, value in pairs(change.attributes) do
+			item.attributes[key] = value ~= "" and value or nil
+			if key == CHECKLIST then
+				assert(#value <= 100, "Things takes 100 checklist items")
+				for j, row in ipairs(value) do
+					local before = row.operation and stored[row.id]
+					if before then
+						for name, changed in pairs(row.attributes) do
+							before.attributes[name] = changed
+						end
+						value[j] = before
+					else
+						local id = new_id()
+						result.assignedIDs[row.id or id], row.id = id, id
+					end
+				end
+			end
+		end
+		result.items[i] = item
+	end
+	return result
+end
+
+function tools.DuplicateItems(args)
+	local result = { items = {}, duplicatedIDs = {} }
+	for i, wanted in ipairs(args.items) do
+		local item, at = find(wanted.id)
+		result.items[i] = { type = item.type, id = new_id(), attributes = copy(item.attributes) }
+		table.insert(things.items, at + 1, result.items[i])
+	end
+	return result
+end
+
+function tools.ReorderItems()
+	return { items = {} }
+end
+
+package.loaded["things.mcp"] = {
+	session = function(fn)
+		draw()
+		things.sessions = things.sessions + 1
+		if things.hangs then
+			clock = clock + 5
+			return nil, "Things did not answer", true
+		end
+		return fn(function(tool, args)
+			if tool == things.refuses then
+				return nil, "refused"
+			end
+			local result, err = tools[tool](copy(args))
+			return copy(result), err
+		end)
+	end,
+}
+
+local App = require("things.app")
+local keys = require("things.keys")
+local painter = require("things.draw")
+
+-- The block
+
+local block, timers
+
+function draw()
+	painter.draw(App.of(block), frame(size[1], size[2]))
+end
+
+local function start(state)
+	timers = {}
+	block = { cache = {}, state = state or {}, options = {}, redraw = plain }
+	function block:after(seconds, fn)
+		timers[#timers + 1] = { at = clock + seconds, fn = fn }
+	end
+	function block:every(seconds, fn)
+		local function again()
+			block:after(seconds, again)
+			fn()
+		end
+		block:after(seconds, again)
+	end
+	draw()
+	return App.of(block)
+end
+
+local function wait(seconds)
+	local stop = clock + seconds
+	while true do
+		local first
+		for i, timer in ipairs(timers) do
+			if timer.at <= stop and (not first or timer.at < timers[first].at) then
+				first = i
+			end
+		end
+		if not first then
+			break
+		end
+		local timer = table.remove(timers, first)
+		clock = math.max(clock, timer.at)
+		timer.fn()
+		draw()
+	end
+	clock = math.max(clock, stop)
+end
+
+local function press(...)
+	for _, key in ipairs({ ... }) do
+		keys.press(block.cache.app, { key = key })
+		draw()
+	end
+end
+
+local function write(s)
+	for letter in s:gmatch(".") do
+		keys.press(block.cache.app, { key = letter == " " and "space" or letter, text = letter })
+		draw()
+	end
+end
+
+local function check(id)
+	return { type = "checklist-item", id = id, attributes = { title = id } }
+end
+
+-- a to d are in Today and e is in the Inbox.
+local function open_block(more)
+	things = { items = {}, ids = 0, sessions = 0 }
+	for id in ("a b c d"):gmatch("%a") do
+		things.items[#things.items + 1] = { type = "to-do", id = id, attributes = { title = id, when = TODAY } }
+	end
+	things.items[#things.items + 1] = { type = "to-do", id = "e", attributes = { title = "e" } }
+	for _, item in ipairs(more or {}) do
+		things.items[#things.items + 1] = item
+	end
+	local app = start()
+	wait(2)
+	return app
+end
+
+local function get(id)
+	local item = find(id)
+	return item and item.attributes
+end
+
+local function status(app)
+	local notice = app:notice()
+	return notice and notice.text
+end
+
+local function rows_of(id)
+	local titles = {}
+	for i, row in ipairs(get(id)[CHECKLIST] or {}) do
+		titles[i] = row.attributes.title
+	end
+	return table.concat(titles, " ")
+end
+
+-- What is left after a plugin restart: the state, saved as plain data.
+local function restart()
+	local function plain_copy(value, path)
+		assert(type(value) ~= "function" and type(value) ~= "userdata", path)
+		if type(value) ~= "table" then
+			return value
+		end
+		local result = {}
+		for key, child in pairs(value) do
+			assert(type(key) ~= "table", path)
+			result[key] = plain_copy(child, path .. "." .. key)
+		end
+		return result
+	end
+	return start(plain_copy(block.state, "state"))
+end
+
+local tests = {}
+local function test(name, fn)
+	tests[#tests + 1] = { name = name, fn = fn }
+end
+
+-- Undo
+
+test("cmd+z in an open to-do takes back text, and shift+cmd+z brings it again", function()
+	local app = open_block()
+	press("enter")
+	write("bc")
+	wait(2)
+	press("tab")
+	write("note")
+	wait(2)
+	press("cmd+z")
+	eq(app.editor.notes.text, "")
+	press("cmd+z")
+	eq(app.editor.title.text, "a")
+	eq(app.editor.field, "title", "the cursor goes along")
+	press("cmd+z")
+	eq(status(app), "Nothing to undo")
+	press("shift+cmd+z", "shift+cmd+z")
+	eq(app.editor.notes.text, "note")
+	press("shift+cmd+z")
+	eq(status(app), "Nothing to redo")
+	press("cmd+enter")
+	eq(get("a").title .. " " .. get("a").notes, "abc note")
+end)
+
+test("cmd+z never trashes a new to-do while it is open", function()
+	local app = open_block()
+	press("cmd+n")
+	write("New")
+	wait(2)
+	press("cmd+z", "cmd+z")
+	assert(app.editor)
+	eq(app.editor.title.text, "")
+	press("shift+cmd+z", "cmd+enter")
+	eq(get("new1").title, "New")
+	eq(get("new1").trashed, nil)
+end)
+
+test("cmd+z in a list takes back the last change, and shift+cmd+z brings it again", function()
+	local app = open_block()
+	press("shift+cmd+z")
+	eq(status(app), "Nothing to redo")
+	press("cmd+o", "cmd+z")
+	eq(get("a").when, TODAY)
+	eq(status(app), "Undone: When")
+	press("cmd+z")
+	eq(get("a").when, TODAY, "only an undo")
+	eq(status(app), "Nothing to undo")
+	press("shift+cmd+z")
+	eq(get("a").when, "someday")
+	eq(status(app), "Redone: When")
+	press("shift+cmd+z")
+	eq(get("a").when, "someday", "only a redo")
+	press("cmd+z")
+	eq(get("a").when, TODAY)
+end)
+
+test("cmd+z in a box is about its input", function()
+	local app = open_block()
+	press("cmd+o", "cmd+f")
+	write("ab")
+	press("cmd+z")
+	eq(app.overlay.buffer.text, "")
+	press("cmd+z")
+	eq(status(app), "Nothing to undo")
+	press("shift+cmd+z")
+	eq(app.overlay.buffer.text, "ab")
+	eq(get("a").when, "someday")
+	press("esc")
+	write("ab")
+	press("cmd+z")
+	eq(app.overlay.buffer.text, "", "also the letters that opened it")
+end)
+
+-- Deleting
+
+test("a held backspace trashes one to-do", function()
+	open_block()
+	for _ = 1, 40 do
+		press("backspace")
+		wait(0.09)
+	end
+	eq(get("a").trashed, true)
+	eq(get("b").trashed, nil)
+	wait(0.5)
+	press("backspace")
+	eq(get("b").trashed, true, "the next one, on purpose")
+end)
+
+test("backspaces that waited behind a slow answer are held ones", function()
+	open_block()
+	local trash = tools.CreateOrUpdateItems
+	tools.CreateOrUpdateItems = function(args)
+		clock = clock + 2
+		return trash(args)
+	end
+	press("backspace", "backspace", "backspace")
+	tools.CreateOrUpdateItems = trash
+	eq(get("a").trashed, true)
+	eq(get("b").trashed, nil)
+end)
+
+test("a backspace held in a box or a to-do goes no further", function()
+	open_block()
+	press("cmd+f", "backspace", "esc", "backspace")
+	eq(get("a").trashed, nil)
+end)
+
+test("a repeating to-do says where to delete and duplicate it", function()
+	local app = open_block()
+	get("a")["repeat"] = {}
+	wait(6)
+	press("backspace")
+	eq(status(app), "“a” repeats. Delete it in Things.")
+	eq(get("a").trashed, nil)
+	press("cmd+d")
+	eq(status(app), "“a” repeats. Duplicate it in Things.")
+	press("enter", "cmd+d")
+	eq(status(app), "“a” repeats. Duplicate it in Things.")
+	eq(find("new1"), nil)
+end)
+
+-- Restart
+
+test("a restart keeps the open to-do, its field and its cursor", function()
+	open_block({
+		{ type = "to-do", id = "f", attributes = { title = "f", when = TODAY, [CHECKLIST] = { check("one") } } },
+	})
+	press("alt+down", "enter", "tab", "tab", "left")
+	local app = restart()
+	write("X")
+	press("backspace")
+	write("Y")
+	eq(app.editor:buffer().text, "onYe", "before the first load")
+	wait(2)
+	press("cmd+enter")
+	eq(rows_of("f"), "onYe")
+	eq(get("f").trashed, nil)
+end)
+
+test("a restart keeps what is not saved", function()
+	open_block()
+	press("cmd+n")
+	write("New")
+	press("tab")
+	write("note")
+	local app = restart()
+	eq(app.editor.title.text, "New")
+	write("s")
+	wait(2)
+	press("cmd+enter")
+	eq(get("new1").notes, "notes")
+	eq(find("new2"), nil, "made once")
+	eq(block.state.open, nil)
+	app = restart()
+	eq(app.editor, nil)
+end)
+
+test("the list undo after a restart goes back to the text from before", function()
+	open_block()
+	press("enter")
+	write("bc")
+	restart()
+	wait(2)
+	press("cmd+enter", "cmd+z")
+	eq(get("a").title, "a")
+end)
+
+-- A command never works on a neighbour
+
+test("duplicate and show in list work on the to-do that was open", function()
+	local app = open_block()
+	press("enter", "cmd+o", "cmd+d")
+	eq(get("new1").title, "a")
+	press("down", "enter", "cmd+r", "cmd+l")
+	eq(app.state.view, "anytime")
+	eq(app.state.cursor, "b")
+	press("cmd+2", "cmd+n", "cmd+d")
+	eq(find("new2"), nil)
+	eq(status(app), "This to-do is still empty")
+	eq(app.state.cursor, "c", "back where it was")
+end)
+
+test("Quick Find selects nothing in place of a to-do that is gone", function()
+	local app = open_block({ { type = "to-do", id = "f", attributes = { title = "Zebra", when = TODAY } } })
+	press("cmd+1", "cmd+f")
+	write("zeb")
+	get("f").trashed = true
+	press("enter")
+	eq(app.state.view, "today")
+	eq(app.state.cursor, false)
+	eq(status(app), "“Zebra” is not in this list")
+	press("cmd+k")
+	eq(get("a").completed, nil)
+end)
+
+test("a poll that takes the selected to-do away selects nothing", function()
+	local app = open_block()
+	press("down")
+	get("b").trashed = true
+	wait(6)
+	press("cmd+k", "backspace", "enter")
+	eq(get("a").completed, nil)
+	eq(get("c").completed, nil)
+	eq(get("c").trashed, nil)
+	eq(app.editor, nil)
+	press("down")
+	eq(app.state.cursor, "c", "on from there")
+	get("c").trashed = true
+	wait(6)
+	press("up")
+	eq(app.state.cursor, "a")
+end)
+
+test("a selection of several loses only the one that is gone", function()
+	open_block()
+	press("shift+down", "shift+down")
+	get("c").trashed = true
+	wait(6)
+	press("cmd+k")
+	eq(get("a").completed and get("b").completed, true)
+	eq(get("d").completed, nil)
+end)
+
+test("a held command stops after the to-do it was for", function()
+	local app = open_block()
+	press("ctrl+]", "ctrl+]")
+	eq(get("a").when, "2026-12-24")
+	eq(get("b").when, TODAY)
+	eq(app.state.cursor, false)
+end)
+
+test("a list that is gone leaves nothing selected in the next one", function()
+	local app = open_block({
+		{ type = "project", id = "p", attributes = { title = "p", when = "anytime" } },
+		{ type = "to-do", id = "f", attributes = { title = "f", when = "anytime", ["list-id"] = "p" } },
+	})
+	app:go({ type = "project", id = "p" })
+	eq(app.state.cursor, "f", "the first to-do of a list")
+	get("p").trashed = true
+	wait(6)
+	eq(app.state.view, "today")
+	wait(1)
+	press("backspace")
+	eq(get("a").trashed, nil)
+end)
+
+test("a heading of a list that was not loaded yet comes into view", function()
+	local app = open_block({
+		{ type = "project", id = "p", attributes = { title = "p", when = "anytime" } },
+		{ type = "heading", id = "h", attributes = { title = "h", ["list-id"] = "p" } },
+	})
+	local during = tools.GetSettings
+	tools.GetSettings = function()
+		app.follow = false
+		return {}
+	end
+	app:go({ type = "project", id = "p" }, "h")
+	tools.GetSettings = during
+	eq(app.state.cursor, "h")
+	eq(app.follow, true)
+end)
+
+-- Saving
+
+test("a save that fails comes again, and says so until it worked", function()
+	local app = open_block()
+	press("enter")
+	things.refuses = "CreateOrUpdateItems"
+	write("b")
+	wait(1)
+	eq(status(app), "Not saved: refused")
+	wait(20)
+	eq(status(app), "Not saved: refused")
+	things.refuses = nil
+	wait(120)
+	eq(get("a").title, "ab")
+	eq(status(app), nil)
+end)
+
+test("closing a to-do that can't be saved keeps trying", function()
+	local app = open_block()
+	press("enter")
+	write("b")
+	things.refuses = "CreateOrUpdateItems"
+	press("cmd+enter")
+	eq(status(app), "Not saved, esc discards it: refused")
+	things.refuses = nil
+	wait(20)
+	eq(get("a").title, "ab")
+	things.refuses = "CreateOrUpdateItems"
+	write("c")
+	press("esc")
+	wait(1)
+	press("esc")
+	eq(app.editor, nil)
+	eq(status(app), nil)
+end)
+
+test("discarding while Things hangs costs one more try", function()
+	local app = open_block()
+	press("cmd+n")
+	write("b")
+	things.hangs = true
+	press("esc")
+	local sessions = things.sessions
+	wait(2)
+	press("esc")
+	eq(things.sessions - sessions, 1)
+	eq(app.editor, nil)
+	eq(block.state.open, nil)
+end)
+
+test("an esc that waited behind a slow save discards nothing", function()
+	local app = open_block()
+	press("enter")
+	write("b")
+	things.hangs = true
+	local sessions = things.sessions
+	press("esc", "esc", "esc")
+	eq(things.sessions - sessions, 1, "nor does it ask Things again")
+	eq(app.editor.title.text, "ab")
+	eq(status(app), "Not saved, esc discards it: Things did not answer")
+	wait(2)
+	press("esc")
+	eq(app.editor, nil)
+end)
+
+test("an esc that waited behind another slow key discards nothing", function()
+	local app = open_block()
+	press("enter")
+	write("b")
+	things.hangs = true
+	press("esc", "cmd+t", "esc")
+	eq(app.editor and app.editor.title.text, "ab")
+	wait(2)
+	press("esc")
+	eq(app.editor, nil)
+end)
+
+test("a warning ends with the save that worked", function()
+	local app = open_block({
+		{ type = "to-do", id = "f", attributes = { title = "f", when = TODAY, [CHECKLIST] = { check("one") } } },
+	})
+	press("alt+down", "enter")
+	write("b")
+	things.refuses = "CreateOrUpdateItems"
+	press("esc")
+	things.refuses = nil
+	wait(20)
+	eq(get("f").title, "fb")
+	press("tab", "tab", "cmd+k")
+	things.refuses = "CreateOrUpdateItems"
+	press("esc")
+	eq(status(app), "Not saved, esc discards it: refused")
+	assert(app.editor)
+end)
+
+test("a save shows in the state for a restart", function()
+	open_block()
+	press("cmd+n")
+	write("b")
+	local kept = 0
+	local keep = App.keep
+	App.keep = function(self)
+		kept = kept + 1
+		keep(self)
+	end
+	wait(1)
+	App.keep = keep
+	eq(kept, 1)
+	eq(block.state.open.edit.id, "new1")
+end)
+
+test("typing while Things hangs waits for the next try", function()
+	open_block()
+	press("enter")
+	things.hangs = true
+	write("b")
+	wait(1)
+	local sessions = things.sessions
+	for _ = 1, 4 do
+		write("c")
+		wait(1)
+	end
+	eq(things.sessions, sessions)
+	things.hangs = nil
+	wait(120)
+	eq(get("a").title, "abcccc")
+end)
+
+test("polls come later after each failure, and at once after a success", function()
+	local app = open_block()
+	things.hangs = true
+	local sessions = things.sessions
+	wait(300)
+	assert(things.sessions - sessions <= 7, things.sessions - sessions .. " tries in five minutes")
+	sessions = things.sessions
+	press("cmd+1")
+	eq(things.sessions - sessions, 1, "a list costs one timeout")
+	press("cmd+2", "cmd+k")
+	eq(things.sessions - sessions, 3, "and so does a change")
+	things.hangs = nil
+	press("cmd+2")
+	sessions = things.sessions
+	wait(20)
+	assert(things.sessions - sessions >= 3)
+	eq(status(app), nil)
+end)
+
+-- Checklists
+
+test("a checklist takes 100 items", function()
+	local app = open_block()
+	press("shift+cmd+c")
+	keys.paste(app, ("line\n"):rep(120))
+	eq(#app.editor:checklist(), 100)
+	eq(status(app), "A checklist holds 100 items, left out: 20")
+	press("enter")
+	eq(#app.editor:checklist(), 100)
+	press("left", "left", "enter")
+	eq(app.editor:buffer().text, "line", "an item is not split either")
+	press("cmd+enter")
+	eq(#get("a")[CHECKLIST], 100)
+end)
+
+test("Quick Find finds a to-do that is done but not logged", function()
+	local app = open_block({
+		{ type = "to-do", id = "f", attributes = { title = "Zebra", when = TODAY, completed = true } },
+		{ type = "to-do", id = "g", attributes = { title = "Yak", completed = true } },
+	})
+	for name, place in pairs({ zeb = { "today", "f" }, yak = { "inbox", "g" } }) do
+		press("cmd+f")
+		write(name)
+		press("enter")
+		eq(app.state.view, place[1])
+		eq(app.state.cursor, place[2])
+	end
+end)
+
+test("a logged to-do is in the Logbook", function()
+	local app =
+		open_block({ { type = "to-do", id = "f", attributes = { title = "f", when = "old", completed = true } } })
+	local list = in_list
+	in_list = function(item, name)
+		return list(item, name) or name == "logbook" and item.id == "f"
+	end
+	press("cmd+6", "cmd+l")
+	in_list = list
+	eq(app.state.view, "logbook")
+	eq(app.state.cursor, "f")
+end)
+
+test("a checklist item that is deleted elsewhere", function()
+	local app = open_block({
+		{
+			type = "to-do",
+			id = "f",
+			attributes = {
+				title = "f",
+				when = TODAY,
+				notes = "note",
+				[CHECKLIST] = { check("one"), check("two"), check("three") },
+			},
+		},
+	})
+	press("alt+down", "enter", "tab", "tab", "down")
+	eq(app.editor:buffer().text, "two")
+	table.remove(get("f")[CHECKLIST], 2)
+	press("cmd+up")
+	wait(1)
+	press("cmd+backspace")
+	wait(1)
+	eq(rows_of("f"), "one three")
+	press("cmd+enter")
+	eq(rows_of("f"), "one three")
+	eq(get("f").notes, "note")
+end)
+
+-- Dates and questions
+
+test("a reminder keeps the day of each to-do", function()
+	open_block({ { type = "to-do", id = "f", attributes = { title = "f", when = "2026-12-28" } } })
+	get("b").when = "2026-12-29"
+	get("c").when = "evening"
+	press("cmd+3")
+	press("cmd+a", "cmd+s")
+	local app = block.cache.app
+	app.overlay.stop = "reminder"
+	press("enter")
+	write("20:00")
+	press("enter")
+	eq(get("b").when, "2026-12-29@20:00")
+	eq(get("f").when, "2026-12-28@20:00")
+	press("cmd+z")
+	eq(get("b").when .. " " .. get("f").when, "2026-12-29 2026-12-28", "one step")
+	press("cmd+2", "cmd+a", "cmd+s")
+	app.overlay.stop = "reminder"
+	press("enter")
+	write("8am")
+	press("enter")
+	eq(get("a").when, TODAY .. "@08:00")
+	eq(get("c").when, TODAY .. "@08:00", "this evening has no 8am")
+	get("c").when = "evening"
+	wait(6)
+	press("cmd+a", "cmd+s")
+	app.overlay.stop = "reminder"
+	press("enter")
+	write("8pm")
+	press("enter")
+	eq(get("a").when .. " " .. get("c").when, TODAY .. "@20:00 evening@20:00")
+end)
+
+test("a deadline starts today", function()
+	open_block()
+	press("ctrl+,")
+	eq(get("a").deadline, TODAY)
+	press("ctrl+shift+.", "ctrl+,")
+	eq(get("a").deadline, "2026-12-29")
+end)
+
+test("a question counts to-dos and projects", function()
+	local app = open_block({
+		{ type = "project", id = "p", attributes = { title = "p", when = "someday" } },
+		{ type = "to-do", id = "f", attributes = { title = "f", when = "someday" } },
+		{ type = "to-do", id = "g", attributes = { title = "g", when = "someday" } },
+	})
+	local list = in_list
+	in_list = function(item, name)
+		return list(item, name) or name == "someday" and item.id == "p"
+	end
+	press("cmd+5", "cmd+a", "backspace")
+	eq(app.overlay.label, "Delete 2 to-dos and 1 project?")
+	press("esc", "cmd+k")
+	eq(app.overlay.label, "Complete 2 to-dos and 1 project?")
+	in_list = list
+end)
+
+test("a click beside or on an icon ticks, and one on the title only selects", function()
+	local app = open_block()
+	local function click(column, row)
+		app:mouse({ kind = "press", button = "left", x = app.list_x + column, y = row })
+		draw()
+	end
+	local first
+	for y, row in pairs(app.hits.list) do
+		first = row.key == "a" and y or first
+	end
+	click(6, first + 1)
+	eq(app.state.cursor, "b")
+	eq(get("b").completed, nil)
+	click(5, first)
+	eq(get("a").completed, true)
+	click(2, first + 2)
+	eq(get("c").completed, true)
+end)
+
+test("every size can be drawn", function()
+	open_block({
+		{
+			type = "to-do",
+			id = "f",
+			attributes = { title = "f", when = TODAY, notes = "n", [CHECKLIST] = { check("one") } },
+		},
+	})
+	for _, columns in ipairs({ 1, 4, 8, 12, 20, 48, 59, 80, 200 }) do
+		for _, lines in ipairs({ 1, 2, 5, 19, 28 }) do
+			size = { columns, lines }
+			wait(6)
+			press("alt+down", "enter", "tab", "tab", "cmd+s", "esc", "shift+cmd+t", "esc", "esc", "f1", "esc")
+			press("ctrl+alt+cmd+down", "cmd+s", "esc", "cmd+2")
+			write("ab long text")
+			press("esc")
+		end
+	end
+	size = { 96, 28 }
+end)
+
+local failed = 0
+for _, case in ipairs(tests) do
+	local ok, err = xpcall(case.fn, debug.traceback)
+	if not ok then
+		failed = failed + 1
+		print("FAILED " .. case.name .. "\n  " .. err)
+	end
+end
+print("app: " .. #tests - failed .. " of " .. #tests .. " passed")
+assert(failed == 0)
