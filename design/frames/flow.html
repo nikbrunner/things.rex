@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>5b ·How the keys connect</title>
+<style>
+:root{--c0:#392a23;--c7:#c9a592;--c8:#a98774;--c9:#f69181;--c11:#ce903a;--bg:#241711;--fg:#eac5b1}
+*{box-sizing:border-box}
+body{margin:0;width:1500px;height:960px;overflow:hidden;position:relative;background:#1a100c;color:var(--fg);font:14px/20px "TX-02","SF Mono",Menlo,monospace;font-variant-ligatures:none}
+h1{position:absolute;left:40px;top:24px;margin:0;font:inherit;font-weight:700}
+h1 small{font-size:inherit;font-weight:400;color:var(--c8);margin-left:12px}
+section{position:absolute;width:360px;background:var(--bg);border:1px solid var(--c8);border-radius:8px;padding:12px 14px}
+section h2{font:inherit;font-weight:700;margin:0 0 12px}
+p{margin:0 0 6px;display:flex;gap:8px;white-space:nowrap}
+b{color:var(--c11);font-weight:700}
+p b{min-width:110px}
+.dim,small{color:var(--c7)}
+.lab{position:absolute;white-space:nowrap}
+.lab small{display:block;font-size:inherit}
+.mid{text-align:center;transform:translateX(-50%)}
+svg{position:absolute;inset:0;fill:none;stroke-width:2}
+.every,.open{position:absolute;left:40px;width:1420px}
+.every{top:716px;border-top:1px solid var(--c0);border-bottom:1px solid var(--c0);padding:14px 0;display:flex;gap:34px}
+.open{top:792px}
+.open h2{font:inherit;font-weight:700;margin:0 0 12px;color:var(--c9)}
+.open p{margin-bottom:10px}
+</style>
+</head>
+<body>
+<h1>How the keys connect<small>No modes: in a list, letters search. In an open to-do, letters are text. Shortcuts work in both.</small></h1>
+<svg viewBox="0 0 1500 960" width="1500" height="960"><defs><marker id="a8" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8Z" fill="var(--c8)" stroke="none"/></marker><marker id="a11" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8Z" fill="var(--c11)" stroke="none"/></marker></defs>
+<g stroke="var(--c11)" marker-end="url(#a11)"><path d="M404 170 H562" marker-end="url(#a11)"/><path d="M934 170 H1092" marker-end="url(#a11)"/><path d="M180 384 V502" marker-end="url(#a11)"/><path d="M710 384 V502" marker-end="url(#a11)"/><path d="M1240 384 V502" marker-end="url(#a11)"/></g>
+<g stroke="var(--c8)"><path d="M566 290 H408" marker-end="url(#a8)"/><path d="M1096 290 H938" marker-end="url(#a8)"/><path d="M260 506 V388" marker-end="url(#a8)"/><path d="M790 506 V388" marker-end="url(#a8)"/><path d="M1320 506 V388" marker-end="url(#a8)"/></g></svg>
+
+<section style="left:40px;top:80px;height:300px"><h2>Lists</h2>
+<p><b>⌃⌥⌘↑ ↓</b>list above, below</p>
+<p><b>⌥⌘N</b>new project</p>
+<p><b>⌘↑ ⌘↓</b>reorder</p>
+<p><b>⌫</b>delete, asks first</p>
+<p class="dim">Beside the to-dos in the popup,</p>
+<p class="dim">behind them in the narrow pane.</p></section>
+
+<section style="left:570px;top:80px;height:300px"><h2>To-dos</h2>
+<p><b>↑ ↓</b>up, down</p>
+<p><b>⇧↑ ⇧↓</b>select several</p>
+<p><b>⌘K ⌥⌘K</b>complete, cancel</p>
+<p><b>⌘T E R O</b>today … someday</p>
+<p><b>⌘↑ ⌘↓</b>reorder</p>
+<p><b>⌘D</b>duplicate</p>
+<p><b>⇧⌘N</b>heading, in projects</p>
+<p><b>⌫</b>to the Trash</p></section>
+
+<section style="left:1100px;top:80px;height:300px"><h2>Open to-do</h2>
+<p><b>tab ↑ ↓</b>title, notes, checklist</p>
+<p><b>↩</b>new line in the notes</p>
+<p><b>⇧⌘C</b>start a checklist</p>
+<p><b>↩ ⌘K</b>in it: next item, tick</p>
+<p><b>⌘K</b>elsewhere: complete</p>
+<p><b>⌘T E R O</b>today … someday</p>
+<p class="dim">Opens with the cursor in the title.</p>
+<p class="dim">Stored as you type, no save key.</p></section>
+
+<section style="left:40px;top:510px;height:170px"><h2>Are you sure?</h2>
+<p><b>↩</b>delete</p>
+<p><b>esc</b>keep</p>
+<p class="dim">For areas, projects and selections.</p></section>
+
+<section style="left:570px;top:510px;height:170px"><h2>Quick Find</h2>
+<p><b>type</b>any list, project or to-do</p>
+<p><b>↑ ↓</b>choose</p>
+<p><b>↩</b>go there</p>
+<p class="dim">Looks everywhere, from any list.</p></section>
+
+<section style="left:1100px;top:510px;height:170px"><h2>Picker</h2>
+<p><b>⌘S ⇧⌘D</b>when, deadline</p>
+<p><b>⇧⌘T ⇧⌘M</b>tags, move to list</p>
+<p><b>type</b>a date, list or heading</p>
+<p class="dim">Also opens straight from To-dos.</p></section>
+
+<div class="lab mid" style="left:485px;top:138px"><b>↩</b></div>
+<div class="lab mid" style="left:485px;top:300px"><b>⌘/</b><small>narrow pane</small></div>
+<div class="lab mid" style="left:1015px;top:118px"><b>↩ ⌘N space</b><small>open, or new</small></div>
+<div class="lab mid" style="left:1015px;top:300px"><b>⌘↩ esc</b><small>close</small></div>
+<div class="lab" style="left:142px;top:434px"><b>⌫</b></div>
+<div class="lab" style="left:274px;top:434px"><b>↩ esc</b></div>
+<div class="lab" style="left:602px;top:434px"><b>type, ⌘F</b></div>
+<div class="lab" style="left:804px;top:434px"><b>↩ esc</b></div>
+<div class="lab" style="left:1118px;top:424px"><b>⌘S ⇧⌘D</b><br><b>⇧⌘T ⇧⌘M</b></div>
+<div class="lab" style="left:1334px;top:434px"><b>↩ esc</b></div>
+
+<div class="every"><span class="dim">From everywhere</span><span><b>⌘1 – ⌘6</b> Inbox … Logbook</span><span><b>⌘F</b> search</span><span><b>⌘←</b> back</span><span><b>⌘Z</b> undo last change</span><span><b>F1</b> all keys</span><span><b>esc</b> with nothing open: close the popup</span></div>
+<div class="open"><h2>To test before building</h2>
+<p><b>⌃[ F1</b><span>Terminals often read ⌃[ as esc. F1 and the arrow combinations are untested in a Rex block.</span></p>
+<p><b>store</b><span>How fast a change goes through the Things MCP, and how often to store while typing.</span></p>
+<p><b>refresh</b><span>Changes made in Things or on the phone: reload on focus and every few seconds.</span></p></div>
+</body>
+</html>

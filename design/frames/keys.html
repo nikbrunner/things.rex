@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>5a ·Key map, opened with F1</title>
+<style>
+:root{--c0:#392a23;--c8:#a98774;--c9:#f69181;--c11:#ce903a;--c12:#e2baa5;--bg:#241711;--fg:#eac5b1}
+*{box-sizing:border-box}body{margin:0;background:#1a100c;color:var(--fg);font:14px/20px "TX-02","SF Mono",Menlo,monospace;padding:28px;font-variant-ligatures:none}
+.win{width:max-content;background:var(--bg);border:1px solid var(--c0);border-radius:8px;overflow:hidden}
+.win header{padding:4px 12px;color:var(--c8);border-bottom:1px solid var(--c0);font-size:12px}
+.grid{width:calc(108ch + 16px);height:592px;padding:26px 8px 6px;position:relative}
+.cols{display:grid;grid-template-columns:36ch 37ch 33ch;padding-left:2ch;margin-top:20px}
+p,h2{margin:0;font:inherit;height:20px;white-space:pre}
+h2{font-weight:700;color:var(--c11)}
+h2:not(:first-child){margin-top:20px}
+b{display:inline-block;width:12ch;color:var(--c12)}
+.own{color:var(--c9)}
+.dim{color:var(--c8)}
+.foot{position:absolute;left:8px;bottom:6px}.foot b{width:auto}
+</style>
+</head>
+<body>
+<div class="win"><header>Things · popup</header><div class="grid">
+<p>  <strong>Keys</strong>  <span class="dim">The same shortcuts as in Things for Mac. Red ones exist only here.</span></p>
+<div class="cols">
+<div>
+<h2>Create</h2>
+<p><b>⌘N</b>to-do</p>
+<p><b>space</b>to-do below</p>
+<p><b>⇧⌘C</b>checklist</p>
+<p><b>⌥⌘N</b>project</p>
+<p><b>⇧⌘N</b>heading</p>
+<p><b>⌘D</b>duplicate</p>
+<h2>Open and finish</h2>
+<p><b>↩</b>open</p>
+<p><b>⌘↩</b>close</p>
+<p><b>⌘K</b>complete, tick item</p>
+<p><b>⌥⌘K</b>cancel</p>
+<p><b>⌫</b>delete</p>
+<p><b>⌘⌫</b>delete checklist item</p>
+<p><b>⌘Z</b>undo last change</p>
+</div>
+<div>
+<h2>Dates</h2>
+<p><b>⌘S</b>when</p>
+<p><b>⌘T</b>today</p>
+<p><b>⌘E</b>this evening</p>
+<p><b>⌘R</b>anytime</p>
+<p><b>⌘O</b>someday</p>
+<p><b>⌃[ ⌃]</b>start ∓ 1 day, ⇧ week</p>
+<p><b>⇧⌘D</b>deadline</p>
+<p><b>⌃, ⌃.</b>deadline ∓ 1, ⇧ week</p>
+<h2>Tags and order</h2>
+<p><b>⇧⌘T</b>tags</p>
+<p><b>⇧⌘M</b>move to list</p>
+<p><b>⌘↑ ⌘↓</b>move up, down</p>
+<p><b>⌥⌘↑ ⌥⌘↓</b>to top, bottom</p>
+</div>
+<div>
+<h2>Go to</h2>
+<p><b>type, ⌘F</b>search</p>
+<p><b>⌘1 – ⌘6</b>Inbox … Logbook</p>
+<p><b>⌘L</b>show in its list</p>
+<p><b>⌘→ ⌘←</b>into project, back</p>
+<p><b>⌃⌥⌘↑ ↓</b>list above, below</p>
+<p><b>⌘/</b>show, hide lists</p>
+<p><b>⇧⌘E</b>later items</p>
+<h2>Select</h2>
+<p><b>↑ ↓</b>up, down</p>
+<p><b>⌥↑ ⌥↓</b>first, last</p>
+<p><b>⇧↑ ⇧↓</b>select several</p>
+<p><b>⌘A</b>all</p>
+<h2 class="own">Only here</h2>
+<p class="own"><b class="own">F1</b>these keys</p>
+<p class="own"><b class="own">esc</b>close the popup</p>
+</div>
+</div>
+<p class="foot">  <b>esc</b> <span class="dim">close</span></p>
+</div></div>
+</body>
+</html>

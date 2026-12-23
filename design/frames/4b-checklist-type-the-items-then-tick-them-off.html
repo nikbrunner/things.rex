@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>3b · Open to-do, checklist</title>
+<style>
+:root{--c0:#392a23;--c2:#889776;--c4:#c49a83;--c6:#92ac9a;--c7:#c9a592;--c8:#a98774;--c9:#f69181;--c10:#95a483;--c11:#ce903a;--c12:#e2baa5;--c15:#eac5b1;--bg:#241711;--fg:#eac5b1}
+*{box-sizing:border-box}body{margin:0;background:#1a100c;color:var(--fg);font:14px/20px "TX-02","SF Mono",Menlo,monospace;padding:28px;font-variant-ligatures:none}
+.cap{color:var(--c8);margin:0 0 8px}
+.win{width:max-content;background:var(--bg);border:1px solid var(--c0);border-radius:8px;overflow:hidden}
+.win+.cap{margin-top:24px}
+.win header{padding:4px 12px;color:var(--c8);border-bottom:1px solid var(--c0);font-size:12px}
+.grid{width:calc(80ch + 16px);padding:6px 8px}
+.l{position:relative;height:20px;white-space:pre;padding-left:1ch}
+.l:last-child{padding-left:0}
+.card{margin-left:1ch;padding-left:0;background:var(--c0)}
+.r{position:absolute;right:2ch;top:0}
+.g{font-style:normal;display:inline-block;width:1ch;height:20px;line-height:20px;vertical-align:top;text-align:center}
+.f4{color:var(--c4)}.f6{color:var(--c6)}.f7{color:var(--c7)}.f8{color:var(--c8)}.f9{color:var(--c9)}.f10{color:var(--c10)}.f11{color:var(--c11)}.f12{color:var(--c12)}.f15{color:var(--c15)}
+.r2,.r4{display:inline-block;height:20px;vertical-align:top;color:var(--bg)}.r2{background:var(--c2)}.r4{background:var(--c4)}
+.bold{font-weight:700}
+</style>
+</head>
+<body>
+<p class="cap"><span class="f12 bold">⇧⌘C</span> starts the checklist, <span class="f12 bold">↩</span> adds the next item, on an empty one it ends the list</p>
+<div class="win"><header>Things · popup, to-do side</header><div class="grid">
+<div class="l"></div>
+<div class="l">  <i class="g f11">★</i> <span class="bold">Today</span></div>
+<div class="l"></div>
+<div class="l">  <i class="g f8">□</i> Renew library card</div>
+<div class="l"></div>
+<div class="l card"><i class="g f11">▌</i> <i class="g f15">□</i> <span class="bold">Ask Jule for the big drill</span></div>
+<div class="l card"><i class="g f11">▌</i>   <span class="f7">The 10 mm masonry bit is in the blue case.</span></div>
+<div class="l card"><i class="g f11">▌</i>   <span class="f7">Back by Sunday, so ring on Friday</span></div>
+<div class="l card"><i class="g f11">▌</i></div>
+<div class="l card"><i class="g f11">▌</i>   <i class="g f12">○</i> Ring Jule</div>
+<div class="l card"><i class="g f11">▌</i>   <i class="g f12">○</i> Pick up the drill</div>
+<div class="l card"><i class="g f11">▌</i>   <i class="g f12">○</i> Buy wall plugs<i class="g f11">█</i></div>
+<div class="l card"><i class="g f11">▌</i></div>
+<div class="l card"><i class="g f11">▌</i>   <span class="f12 bold"><i class="g">⌘</i>S</span> <span class="f11"><i class="g">★</i> Today</span>   <span class="f12 bold"><i class="g">⇧</i><i class="g">⌘</i>T</span> <span class="f8">tags</span>   <span class="f12 bold"><i class="g">⇧</i><i class="g">⌘</i>D</span> <span class="f8">deadline</span>   <span class="f12 bold"><i class="g">⇧</i><i class="g">⌘</i>C</span> <span class="f12">0/3</span>   <span class="f12 bold"><i class="g">⇧</i><i class="g">⌘</i>M</span> <span class="f12">Inbox</span></div>
+<div class="l"></div>
+<div class="l">  <i class="g f8">□</i> Pay the bike workshop<span class="r f9 bold"><i class="g">⚑</i> today</span></div>
+<div class="l"></div>
+<div class="l"></div>
+<div class="l">  <span class="f12 bold"><i class="g">↩</i></span> <span class="f8">next item</span>  <span class="f12 bold"><i class="g">⌘</i>K</span> <span class="f8">tick</span>  <span class="f12 bold">tab</span> <span class="f8">next field</span>  <span class="f12 bold"><i class="g">⌘</i><i class="g">↩</i></span> <span class="f8">close</span></div>
+</div></div>
+
+<p class="cap"><span class="f12 bold">↑ ↓</span> move through the items, <span class="f12 bold">⌘K</span> ticks off the one with the cursor</p>
+<div class="win"><header>Things · popup, to-do side</header><div class="grid">
+<div class="l"></div>
+<div class="l">  <i class="g f11">★</i> <span class="bold">Today</span></div>
+<div class="l"></div>
+<div class="l">  <i class="g f8">□</i> Renew library card</div>
+<div class="l"></div>
+<div class="l card"><i class="g f11">▌</i> <i class="g f15">□</i> <span class="bold">Ask Jule for the big drill</span></div>
+<div class="l card"><i class="g f11">▌</i>   <span class="f7">The 10 mm masonry bit is in the blue case.</span></div>
+<div class="l card"><i class="g f11">▌</i>   <span class="f7">Back by Sunday, so ring on Friday</span></div>
+<div class="l card"><i class="g f11">▌</i></div>
+<div class="l card"><i class="g f11">▌</i>   <i class="g f8">✓</i> <span class="f8">Ring Jule</span></div>
+<div class="l card"><i class="g f11">▌</i>   <i class="g f12">○</i> Pick up the drill<i class="g f11">█</i></div>
+<div class="l card"><i class="g f11">▌</i>   <i class="g f12">○</i> Buy wall plugs</div>
+<div class="l card"><i class="g f11">▌</i></div>
+<div class="l card"><i class="g f11">▌</i>   <span class="f12 bold"><i class="g">⌘</i>S</span> <span class="f11"><i class="g">★</i> Today</span>   <span class="f12 bold"><i class="g">⇧</i><i class="g">⌘</i>T</span> <span class="f8">tags</span>   <span class="f12 bold"><i class="g">⇧</i><i class="g">⌘</i>D</span> <span class="f8">deadline</span>   <span class="f12 bold"><i class="g">⇧</i><i class="g">⌘</i>C</span> <span class="f12">1/3</span>   <span class="f12 bold"><i class="g">⇧</i><i class="g">⌘</i>M</span> <span class="f12">Inbox</span></div>
+<div class="l"></div>
+<div class="l">  <i class="g f8">□</i> Pay the bike workshop<span class="r f9 bold"><i class="g">⚑</i> today</span></div>
+<div class="l"></div>
+<div class="l"></div>
+<div class="l">  <span class="f12 bold"><i class="g">⌘</i>K</span> <span class="f8">tick</span>  <span class="f12 bold"><i class="g">⌘</i><i class="g">↑</i> <i class="g">⌘</i><i class="g">↓</i></span> <span class="f8">reorder</span>  <span class="f12 bold">tab</span> <span class="f8">next field</span>  <span class="f12 bold"><i class="g">⌘</i><i class="g">↩</i></span> <span class="f8">close</span></div>
+</div></div>
+</body>
+</html>

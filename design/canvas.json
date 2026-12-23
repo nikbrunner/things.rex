@@ -1,0 +1,156 @@
+{
+  "version": 1,
+  "name": "design",
+  "createdAt": 1798016469456,
+  "frames": [
+    {
+      "id": "insert",
+      "name": "3a · Open to-do, a new one typed in place",
+      "x": 0,
+      "y": 1840,
+      "width": 980,
+      "height": 740
+    },
+    {
+      "id": "keys",
+      "name": "5a · Key map, opened with F1",
+      "x": 0,
+      "y": 3690,
+      "width": 980,
+      "height": 700
+    },
+    {
+      "id": "pane",
+      "name": "1c · Today, narrow pane, and the lists behind ⌘/",
+      "x": 2120,
+      "y": 0,
+      "width": 980,
+      "height": 700
+    },
+    {
+      "id": "pickers",
+      "name": "4 · When, Move and Delete",
+      "x": 0,
+      "y": 3020,
+      "width": 1780,
+      "height": 490
+    },
+    {
+      "id": "project",
+      "name": "2a · Project, popup",
+      "x": 0,
+      "y": 920,
+      "width": 980,
+      "height": 740
+    },
+    {
+      "id": "today",
+      "name": "1a · Today, popup",
+      "x": 0,
+      "y": 0,
+      "width": 980,
+      "height": 740
+    },
+    {
+      "id": "flow",
+      "name": "5b · How the keys connect",
+      "x": 1060,
+      "y": 3690,
+      "width": 1500,
+      "height": 960
+    },
+    {
+      "id": "4b-checklist-type-the-items-then-tick-them-off",
+      "name": "3b · Open to-do, checklist",
+      "x": 1060,
+      "y": 1840,
+      "width": 760,
+      "height": 1000
+    },
+    {
+      "id": "8-search-just-start-typing",
+      "name": "1b · Today, search open",
+      "x": 1060,
+      "y": 0,
+      "width": 980,
+      "height": 740
+    },
+    {
+      "id": "3b-narrow-pane-an-open-to-do",
+      "name": "3c · Open to-do, narrow pane",
+      "x": 2120,
+      "y": 1840,
+      "width": 480,
+      "height": 700
+    },
+    {
+      "id": "2b-project-search-open",
+      "name": "2b · Project, search open",
+      "x": 1060,
+      "y": 920,
+      "width": 980,
+      "height": 740
+    },
+    {
+      "id": "2c-project-narrow-pane",
+      "name": "2c · Project, narrow pane",
+      "x": 2120,
+      "y": 920,
+      "width": 480,
+      "height": 700
+    },
+    {
+      "id": "1d-upcoming-popup",
+      "name": "1d · Upcoming, popup",
+      "x": 3180,
+      "y": 0,
+      "width": 980,
+      "height": 740
+    }
+  ],
+  "sections": [
+    {
+      "id": "1-today",
+      "name": "1 · Today and Upcoming",
+      "frames": [
+        "today",
+        "8-search-just-start-typing",
+        "pane",
+        "1d-upcoming-popup"
+      ]
+    },
+    {
+      "id": "2-project",
+      "name": "2 · Project",
+      "frames": [
+        "project",
+        "2b-project-search-open",
+        "2c-project-narrow-pane"
+      ]
+    },
+    {
+      "id": "3-open-to-do",
+      "name": "3 · Open to-do",
+      "frames": [
+        "insert",
+        "4b-checklist-type-the-items-then-tick-them-off",
+        "3b-narrow-pane-an-open-to-do"
+      ]
+    },
+    {
+      "id": "4-pickers",
+      "name": "4 · Pickers",
+      "frames": [
+        "pickers"
+      ]
+    },
+    {
+      "id": "5-keys",
+      "name": "5 · Keys",
+      "frames": [
+        "keys",
+        "flow"
+      ]
+    }
+  ]
+}
