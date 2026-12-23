@@ -15,7 +15,11 @@
 --             the pane it splits
 --   keys      false leaves every key alone, see shortcuts.lua
 --
--- Call setup() after your own bindings, so that it finds them.
+-- Rex and Things share some shortcuts. setup() hands them to the block while it has the focus, and
+-- everywhere else each one keeps what your config has bound to it before the call. So:
+--   - your own bindings come first, then setup()
+--   - a binding after setup() takes its key over everywhere, in the block too
+--   - rex.unbind for a shared key goes after setup(), which cannot see an earlier one
 local shortcuts = require("things.shortcuts")
 
 local M = {}
