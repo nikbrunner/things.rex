@@ -33,13 +33,7 @@ It shows your lists, projects, areas and headings, and you create, edit, schedul
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/nikbrunner/things.rex/media/quick-find-dark.webp"><img alt="Quick Find with three to-dos that match “wa”" src="https://raw.githubusercontent.com/nikbrunner/things.rex/media/quick-find-light.webp"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/nikbrunner/things.rex/media/upcoming-dark.webp"><img alt="Upcoming with the to-dos and deadlines of the next days" src="https://raw.githubusercontent.com/nikbrunner/things.rex/media/upcoming-light.webp"></picture> |
 
-The to-dos in the pictures are invented, and you can try things.rex with the same ones once it is installed. The demo never reaches Things, and it starts over each time it opens:
-
-```sh
-rex do things demo=true
-```
-
-The colors come from your terminal theme.
+The to-dos in the pictures are invented. The colors come from your terminal theme.
 
 ## A floating list for your project
 
@@ -164,7 +158,7 @@ I haven't run things.rex with either plugin manager yet. Both specs follow their
 
 ## Options
 
-A popup with a fixed size in the middle, a pane on the left, and a second key that opens a wider pane:
+A popup with a fixed size in the middle, a pane on the left, a second key that opens a wider pane, and a third for the [floating list](#a-floating-list-for-your-project):
 
 ```lua
 require("things").setup({
@@ -173,6 +167,12 @@ require("things").setup({
 })
 rex.bind("alt+cmd+t", "things")
 rex.bind("alt+shift+cmd+t", "things", { type = "pane", size = { width = 60 } })
+rex.bind("ctrl+t", "things", {
+	type = "popup",
+	placement = "bottom_right",
+	margin = { x = 11, y = 5 },
+	size = { width = 40, height = 30 },
+})
 ```
 
 `setup()` takes these:
@@ -315,7 +315,13 @@ for t in tests/*_test.lua; do luajit $t || break; done
 
 `tests/install_test.sh` runs the installer in throwaway home folders. It needs a Mac with Things and Rex.
 
-To work on the plugin in Rex, link `lua/things` from your checkout into `~/.config/rex` and run `rex config reload` after a change. `design/` has the drafts the block follows.
+To work on the plugin in Rex, link `lua/things` from your checkout into `~/.config/rex` and run `rex config reload` after a change. This opens it with invented to-dos, which start over each time and never reach Things:
+
+```sh
+rex do things demo=true
+```
+
+The clips and screenshots above are recorded with it. `design/` has the drafts the block follows.
 
 ## License
 
