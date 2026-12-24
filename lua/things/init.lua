@@ -10,7 +10,7 @@
 -- A key's arguments win over setup's options, and those over the defaults, which are the values
 -- above.
 --   placement = "popup" | "pane"   for a key or `rex do things` only
---   popup     width and height are fractions of the window
+--   popup     width and height are numbers of columns and rows, or up to 1 fractions of the window
 --   pane      side is "left" or "right"; width is a number of columns, or below 1 a fraction of
 --             the pane it splits
 --   keys      false leaves every key alone, see shortcuts.lua
@@ -28,17 +28,23 @@ local FLAVOR = "nikbrunner.things.app"
 local TERMINAL = "com.superlogical.terminal"
 local NEEDS_PLUGINS = "things: this Rex cannot run block plugins, update to Rex 1.1 or newer"
 
-local function is_fraction(value)
-	return type(value) == "number" and value > 0 and value <= 1
+-- What the border, header and padding of a pane or popup take from its cells.
+-- shortcut: measured with one set of Rex settings, read it from Rex if it ever reports it.
+local FRAME = { columns = 6, rows = 2 }
+
+local function is_size(value)
+	return type(value) == "number" and value > 0
 end
 
-local FRACTION = { is_fraction, "a fraction of the window, above 0 and up to 1" }
 local DEFAULTS = {
 	popup = { width = 0.8, height = 0.85 },
 	pane = { side = "right", width = 48 },
 }
 local RULES = {
-	popup = { width = FRACTION, height = FRACTION },
+	popup = {
+		width = { is_size, "a number of columns, or a fraction of the window up to 1" },
+		height = { is_size, "a number of rows, or a fraction of the window up to 1" },
+	},
 	pane = {
 		side = {
 			function(value)
@@ -48,7 +54,7 @@ local RULES = {
 		},
 		width = {
 			function(value)
-				return type(value) == "number" and value > 0 and value ~= 1
+				return is_size(value) and value ~= 1
 			end,
 			"a number of columns, or a fraction below 1",
 		},
@@ -104,6 +110,40 @@ local function layout(mode)
 	return rex.layout.block({ flavor = FLAVOR, label = "Things", options = { mode = mode } })
 end
 
+local function rect_of(node, block_id)
+	if not node or node.block_id == block_id then
+		return node and node.rect
+	end
+	local split = node.split or {}
+	return rect_of(split.before, block_id) or rect_of(split.after, block_id)
+end
+
+-- The cells of the whole window, worked out from a terminal in it and the share it has.
+local function window_cells(window)
+	for _, layer in ipairs(window.layers or {}) do
+		for _, block in ipairs(layer.kind == "tiled" and layer.blocks or {}) do
+			local id = block.block_id
+			local is_zoomed = id == window.tiled_zoomed_block_id or id == window.zoomed_block_id
+			local rect = is_zoomed and { 0, 0, 1, 1 } or rect_of(layer.layout, id)
+			local size = rect and rex.block.call(TERMINAL, "size", { block_id = id })
+			if size and (size.columns or 0) > 0 and (size.rows or 0) > 0 then
+				return {
+					columns = (size.columns + FRAME.columns) / rect[3],
+					rows = (size.rows + FRAME.rows) / rect[4],
+				}
+			end
+		end
+	end
+end
+
+-- A popup's width or height as the fraction of the window that Rex wants.
+local function fraction(value, cells, unit, fallback)
+	if value <= 1 then
+		return value
+	end
+	return cells and math.min((value + FRAME[unit]) / cells[unit], 1) or fallback
+end
+
 local OPEN = {}
 
 function OPEN.popup(_, options)
@@ -114,7 +154,9 @@ function OPEN.popup(_, options)
 	elseif block then
 		call("set_layer_state", { layer_id = layer, state = "normal", focus = true })
 	else
-		local width, height = options.width, options.height
+		local cells = (options.width > 1 or options.height > 1) and window_cells(window)
+		local width = fraction(options.width, cells, "columns", DEFAULTS.popup.width)
+		local height = fraction(options.height, cells, "rows", DEFAULTS.popup.height)
 		call("new_layer", {
 			bounds = { (1 - width) / 2, (1 - height) / 2, width, height },
 			focus = true,

@@ -1,7 +1,7 @@
 package.path = "lua/?.lua;lua/?/init.lua;" .. package.path
 
 local FLAVOR = "nikbrunner.things.app"
-local actions, plugins, calls, tab, columns, warning
+local actions, plugins, calls, tab, columns, rows, warning
 local function session(method)
 	return function(args)
 		calls[#calls + 1] = { method, args }
@@ -41,7 +41,7 @@ rex = {
 	block = {
 		call = function(_, method, args)
 			assert(method == "size" and args.block_id)
-			return columns and { columns = columns }
+			return columns and { columns = columns, rows = rows }
 		end,
 	},
 }
@@ -102,6 +102,29 @@ eq(args.focus, true)
 eq(args.layout.flavor, FLAVOR)
 eq(args.layout.options.mode, "popup")
 near(select(2, run({ width = 0.6 })).bounds[3], 0.6)
+
+-- Popup in cells: "a" has the left half of a window with 200 columns and 50 rows
+tab.layers[1].layout = {
+	rect = { 0, 0, 1, 1 },
+	split = {
+		before = { rect = { 0, 0, 0.5, 1 }, block_id = "a" },
+		after = { rect = { 0.5, 0, 0.5, 1 }, block_id = "b" },
+	},
+}
+columns, rows = 94, 48
+args = select(2, run({ width = 94, height = 23 }))
+near(args.bounds[1], 0.25)
+near(args.bounds[2], 0.25)
+near(args.bounds[3], 0.5)
+near(args.bounds[4], 0.5)
+near(select(2, run({ width = 94 })).bounds[4], 0.85)
+near(select(2, run({ width = 500 })).bounds[3], 1)
+tab.tiled_zoomed_block_id = "a"
+near(select(2, run({ width = 44 })).bounds[3], 0.5)
+tab.tiled_zoomed_block_id = nil
+columns, rows = nil, nil
+near(select(2, run({ width = 94 })).bounds[3], 0.8)
+
 tab.layers = { tiled("a", "b"), popup }
 method, args = run()
 eq(method .. args.layer_id .. args.state .. tostring(args.focus), "set_layer_statepopupnormaltrue")
@@ -139,8 +162,16 @@ tab = { window_id = "w2", focused_block_id = "a", layers = { tiled("a") }, refus
 fails("refused", run)
 fails('placement must be "popup" or "pane", not "tab"', run, { placement = "tab" })
 fails('popup has no option "side"', run, { side = "left" })
-fails("popup.width must be a fraction of the window, above 0 and up to 1, not 80", setup, { popup = { width = 80 } })
-fails("popup.height must be a fraction of the window, above 0 and up to 1, not 0", setup, { popup = { height = 0 } })
+fails(
+	"popup.width must be a number of columns, or a fraction of the window up to 1, not 0",
+	setup,
+	{ popup = { width = 0 } }
+)
+fails(
+	"popup.height must be a number of rows, or a fraction of the window up to 1, not 0",
+	setup,
+	{ popup = { height = 0 } }
+)
 fails('pane.side must be "left" or "right", not top', setup, { pane = { side = "top" } })
 fails("pane.width must be a number of columns, or a fraction below 1, not 1", setup, { pane = { width = 1 } })
 fails('pane has no option "height"', setup, { pane = { height = 1 } })

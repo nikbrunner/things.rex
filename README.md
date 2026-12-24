@@ -118,23 +118,28 @@ I haven't run things.rex with either plugin manager yet. Both specs follow their
 
 ## Options
 
-These are the defaults, plus a second key that opens a wider pane:
+A popup of 100 columns and 30 rows, a pane on the left, and a second key that opens a wider pane:
 
 ```lua
 require("things").setup({
-	popup = { width = 0.8, height = 0.85 },
-	pane = { side = "right", width = 48 },
+	popup = { width = 100, height = 30 },
+	pane = { side = "left", width = 48 },
 })
 rex.bind("alt+cmd+t", "things")
 rex.bind("alt+shift+cmd+t", "things", { placement = "pane", width = 60 })
 ```
 
-| Option                        | What it takes                                                    |
-| ----------------------------- | ---------------------------------------------------------------- |
-| `popup.width`, `popup.height` | A fraction of the window, up to 1                                |
-| `pane.side`                   | `"left"` or `"right"`                                            |
-| `pane.width`                  | A number of columns, or a fraction below 1 of the pane it splits |
-| `keys`                        | `false` leaves every shared key alone                            |
+| Option         | What it takes                                                    | Default   |
+| -------------- | ---------------------------------------------------------------- | --------- |
+| `popup.width`  | A number of columns, or a fraction of the window up to 1         | `0.8`     |
+| `popup.height` | A number of rows, or a fraction of the window up to 1            | `0.85`    |
+| `pane.side`    | `"left"` or `"right"`                                            | `"right"` |
+| `pane.width`   | A number of columns, or a fraction below 1 of the pane it splits | `48`      |
+| `keys`         | `false` leaves every shared key alone                            | `true`    |
+
+For `pane.width` to hold, turn off Autobalance splits in Rex, under Settings → Interface → Splits & Focus. While it is on, Rex evens out all panes of a tab whenever one opens or closes, and the width is lost.
+
+Columns and rows can be off by one or two, depending on the padding you set in Rex. The popup needs a terminal pane in the same tab to work them out, and opens at its default size without one.
 
 The action `things` takes `placement` (`"popup"` or `"pane"`), `width`, `height` and `side`. They win over `setup()` for that key.
 
