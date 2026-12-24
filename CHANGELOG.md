@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.6.7](https://github.com/nikbrunner/things.rex/compare/v0.6.6...v0.6.7) (2026-12-24)
+
+
+### Features
+
+* add a skill for coding agents ([6350ef5](https://github.com/nikbrunner/things.rex/commit/6350ef5f4f4597cfac621539f53bea1196c8cfb8))
+
+
+### Documentation
+
+* add a setup prompt for coding agents ([55e662a](https://github.com/nikbrunner/things.rex/commit/55e662ac1e50a388b241c1cfbfe9eb09639fc027))
+
 ## [0.6.6](https://github.com/nikbrunner/things.rex/compare/v0.6.5...v0.6.6) (2026-12-24)
 
 ### Highlights
