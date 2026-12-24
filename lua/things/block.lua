@@ -5,7 +5,7 @@ local keys = require("things.keys")
 rex.block_type({
 	name = "nikbrunner.things.app",
 	title = "Things",
-	options = { mode = "string" },
+	options = { mode = "string", session = "string?", project = "string?" },
 	create = function(self)
 		App.of(self)
 	end,

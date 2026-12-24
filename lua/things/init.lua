@@ -18,6 +18,12 @@
 --              for a pane one below 1 a fraction of the pane it splits
 --   keys       false leaves every key alone, see shortcuts.lua
 --
+-- list_detection says which project opens first, see README.md. It is for setup() only.
+--   true      the project named like the Rex session (the default)
+--   false     none, only the list viewed last
+--   a table   project names by session name, or a function(ctx) that returns one. Sessions that
+--             are not in it look for a project of their own name
+--
 -- Rex and Things share some shortcuts. setup() hands them to the block while it has the focus, and
 -- everywhere else each one keeps what your config has bound to it before the call. So:
 --   - your own bindings come first, then setup()
@@ -137,8 +143,33 @@ local function find(window, kind)
 	end
 end
 
-local function layout(mode)
-	return rex.layout.block({ flavor = FLAVOR, label = "Things", options = { mode = mode } })
+-- The project to look for: what the user names for the session, or the session's own name.
+local function project_name(ctx, detection, session)
+	if not detection then
+		return nil
+	end
+	local names = detection
+	if type(detection) == "function" then
+		names = detection(ctx)
+		if names ~= nil and type(names) ~= "table" then
+			error(("things: list_detection must return a table, not %s"):format(tostring(names)), 0)
+		end
+	end
+	names = type(names) == "table" and names or {}
+	return names[session] or session ~= "" and session or nil
+end
+
+local function layout(ctx, mode, detection)
+	local view = call("view", {})
+	return rex.layout.block({
+		flavor = FLAVOR,
+		label = "Things",
+		options = {
+			mode = mode,
+			session = view.session_id,
+			project = project_name(ctx, detection, view.label or ""),
+		},
+	})
 end
 
 local function rect_of(node, block_id)
@@ -202,7 +233,7 @@ end
 
 local OPEN = {}
 
-function OPEN.popup(_, options)
+function OPEN.popup(ctx, options, detection)
 	local window = open_window()
 	local block, layer = find(window, "floating")
 	if block and block == window.focused_block_id then
@@ -213,7 +244,7 @@ function OPEN.popup(_, options)
 		call("new_layer", {
 			bounds = bounds_of(window, options),
 			focus = true,
-			layout = layout("popup"),
+			layout = layout(ctx, "popup", detection),
 		})
 	end
 end
@@ -232,7 +263,7 @@ local function anchor_for(window, block_id)
 	end
 end
 
-function OPEN.pane(ctx, options)
+function OPEN.pane(ctx, options, detection)
 	local window = open_window()
 	local block = find(window, "tiled")
 	if block then
@@ -251,19 +282,29 @@ function OPEN.pane(ctx, options)
 		side = left and "before" or "after",
 		ratio = left and share or 1 - share,
 		focus = true,
-		layout = layout("pane"),
+		layout = layout(ctx, "pane", detection),
 	})
 end
 
 function M.setup(opts)
 	opts = opts or {}
 	for name, value in pairs(opts) do
-		if name ~= "keys" and not RULES[name] then
+		if name == "keys" then
+			if type(value) ~= "boolean" then
+				error(("things: keys must be a boolean, not %s"):format(tostring(value)), 0)
+			end
+		elseif name == "list_detection" then
+			if type(value) ~= "boolean" and type(value) ~= "table" and type(value) ~= "function" then
+				error(
+					("things: list_detection must be a boolean, a table or a function, not %s"):format(tostring(value)),
+					0
+				)
+			end
+		elseif not RULES[name] then
 			error(("things: setup has no option %q"):format(tostring(name)), 0)
-		elseif name == "keys" and type(value) ~= "boolean" then
-			error(("things: keys must be a boolean, not %s"):format(tostring(value)), 0)
 		end
 	end
+	local detection = opts.list_detection == nil or opts.list_detection
 	local settings = {}
 	for kind, defaults in pairs(DEFAULTS) do
 		settings[kind] = merge(kind, RULES[kind], defaults, opts[kind] or {})
@@ -298,7 +339,7 @@ function M.setup(opts)
 			for name, value in pairs(args) do
 				given[name] = name ~= "type" and value or nil
 			end
-			OPEN[kind](ctx, merge(kind, RULES[kind], settings[kind], given))
+			OPEN[kind](ctx, merge(kind, RULES[kind], settings[kind], given), detection)
 		end,
 	})
 end

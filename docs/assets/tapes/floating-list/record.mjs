@@ -59,7 +59,7 @@ async function capture(work, scheme) {
   );
   const rex = (...args) =>
     execFileSync(REX, ["--autostart=false", ...args], { env: { ...env, REX_SERVER: socket }, encoding: "utf8", stdio: "pipe" });
-  const api = (method, args = {}) => JSON.parse(rex("api", "call", "-s", "t", method, JSON.stringify(args)));
+  const api = (method, args = {}) => JSON.parse(rex("api", "call", "-s", "skycast", method, JSON.stringify(args)));
 
   try {
     for (let tries = 0; ; tries++) {
@@ -71,7 +71,7 @@ async function capture(work, scheme) {
         await sleep(250);
       }
     }
-    rex("api", "call", "session.create", '{"label":"t"}');
+    rex("api", "call", "session.create", '{"label":"skycast"}');
     const [terminal] = api("session.new_window", {
       layout: { block: { flavor: "com.superlogical.terminal.shell", options: { command: ["/bin/sleep", "600"] } } },
     }).block_ids;
@@ -107,20 +107,9 @@ async function capture(work, scheme) {
       return rex("block", "capture", "-b", popup);
     };
     const line = (screen, text) => screen.split("\n").find((l) => l.includes(text)) ?? assert.fail(`no "${text}" on screen`);
-    const type = (key, text = "") =>
-      api("client.key", {
-        block_id: popup,
-        key: { key, mods: "", consumed_mods: "", text, unshifted_codepoint: text.codePointAt(0) ?? 0, composing: false, action: "press" },
-      });
 
-    line(shot("today"), "Try the install");
-    for (const [i, letter] of [..."skycast"].entries()) {
-      type(`key_${letter}`, letter);
-      await sleep(400);
-      shot(`find${i + 1}`);
-    }
-    type("enter");
-    await sleep(1500);
+    // Nothing is typed: the session is named like the project.
+    line(shot("project"), "Try the install");
     assert(!line(shot("project"), "--json").includes(DONE));
 
     api("session.focus_block", { block_id: terminal });

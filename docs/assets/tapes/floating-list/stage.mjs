@@ -51,15 +51,10 @@ function timeline() {
   const state = { popup: null, focus: "terminal", typed: "", work: 0, busy: false, keys: null, pointer: null };
   const hold = (ms, change = {}) => states.push({ ...Object.assign(state, change), ms });
   const open = { ...CTRL_T, what: "Things popup" };
-  const find = { keys: ["s", "k", "y", "…"], who: "Things", what: "Quick Find" };
 
   hold(1100);
   hold(200, { keys: open });
-  hold(900, { popup: "today", focus: "popup" });
-  hold(400, { keys: null });
-  for (let i = 1; i <= 7; i++) hold(i === 7 ? 700 : 90, { popup: `find${i}`, keys: { ...find, keys: [..."skycast".slice(0, i)] } });
-  hold(200, { keys: { keys: ["↩"], who: "Things", what: "go to the project" } });
-  hold(1200, { popup: "project" });
+  hold(1800, { popup: "project", focus: "popup" });
   hold(450, { keys: { keys: ["click"], who: "Rex", what: "back to the terminal" }, pointer: "move" });
   hold(600, { focus: "terminal", pointer: "click" });
   state.pointer = null;

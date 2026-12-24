@@ -1,12 +1,17 @@
 package.path = "lua/?.lua;lua/?/init.lua;" .. package.path
 
 local FLAVOR = "nikbrunner.things.app"
-local actions, plugins, calls, tab, columns, rows, warning
+local actions, plugins, calls, tab, columns, rows, warning, label
 local function session(method)
 	return function(args)
 		calls[#calls + 1] = { method, args }
 		if method == "view" then
-			return { active_window_id = "w2", windows = { { window_id = "w1", layers = {} }, tab } }
+			return {
+				session_id = "s",
+				label = label,
+				active_window_id = "w2",
+				windows = { { window_id = "w1", layers = {} }, tab },
+			}
 		elseif method == tab.refuses then
 			return nil, "refused"
 		end
@@ -175,7 +180,39 @@ tab.layers = { tiled("a", "things") }
 method, args = run({ type = "pane" })
 eq(method .. args.block_id, "focus_blockthings")
 
+-- The project a block opens with
+tab = { window_id = "w2", focused_block_id = "a", layers = { tiled("a") } }
+local function project(detection)
+	setup({ list_detection = detection })
+	local options = select(2, run()).layout.options
+	eq(options.session, "s")
+	return options.project
+end
+eq(project(nil), nil, "a session without a name")
+label = "shop"
+eq(project(nil), label)
+eq(project(true), label)
+eq(project(false), nil)
+eq(project({ shop = "Web shop" }), "Web shop")
+eq(project({ dots = "Dotfiles" }), label)
+eq(
+	project(function(ctx)
+		return { shop = "from " .. ctx.block_id }
+	end),
+	"from a"
+)
+eq(project(function() end), label)
+eq(select(2, run({ type = "pane" })).layout.options.project, label)
+
 -- What goes wrong
+setup({
+	list_detection = function()
+		return "shop"
+	end,
+})
+fails("list_detection must return a table, not shop", run)
+fails("list_detection must be a boolean, a table or a function, not shop", setup, { list_detection = "shop" })
+setup()
 tab = { window_id = "w2", focused_block_id = "a", layers = { tiled("a") }, refuses = "new_layer" }
 fails("refused", run)
 fails('type must be "popup" or "pane", not "tab"', run, { type = "tab" })

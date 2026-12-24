@@ -40,7 +40,7 @@ Keep the to-dos of a project in the corner while you work on it with a coding ag
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/floating-list-dark.webp">
-  <img alt="A coding agent works in a terminal that fills the window. ⌃T opens things.rex in a small popup in the bottom right corner, and typing the project name goes to the project. Back in the terminal, the user asks the agent for one of the to-dos, and it shows as done in the popup. ⌃T focuses the popup again and ⌘K completes another one." src="docs/assets/readme/floating-list-light.webp">
+  <img alt="A coding agent works in a terminal that fills the window. ⌃T opens things.rex in a small popup in the bottom right corner, on the project that is named like the session. Back in the terminal, the user asks the agent for one of the to-dos, and it shows as done in the popup. ⌃T focuses the popup again and ⌘K completes another one." src="docs/assets/readme/floating-list-light.webp">
 </picture>
 
 This binding opens it in the bottom right corner:
@@ -56,7 +56,10 @@ rex.bind("ctrl+t", "things", {
 
 [Options](#options) explains the placement, the margin and the numbers. Bind the key after `setup()`.
 
-The popup opens on Today. Type the name of your project and press `↩` to go there. Then click back into your terminal: the popup stays open and shows what the agent changes within a few seconds. The same key brings the focus back to it, and closes it when it has the focus.
+The popup opens on the project that has the name of your Rex session. For other names see [Which list opens](#which-list-opens). Click back into your terminal, and the popup stays open and shows what the agent changes within a few seconds. The same key brings the focus back to it, and closes it when it has the focus.
+
+> [!TIP]
+> Every Rex session can have its own popup, all open at the same time, and each shows its own project. Switch the session, and the list of that project is already there.
 
 The binding takes `⌃T` away from the programs in your panes. Claude Code shows its task list with it, so pick another key if you need that.
 
@@ -160,20 +163,44 @@ rex.bind("alt+shift+cmd+t", "things", { type = "pane", size = { width = 60 } })
 
 `setup()` takes these:
 
-| Option              | What it takes                                                         | Default    |
-| ------------------- | --------------------------------------------------------------------- | ---------- |
-| `popup.placement`   | `"center"`, a side such as `"right"` or a corner such as `"top_left"` | `"center"` |
-| `popup.margin.x`    | The space to the left or right edge of the window, in columns         | `2`        |
-| `popup.margin.y`    | The space to the top or bottom edge of the window, in rows            | `1`        |
-| `popup.size.width`  | Columns, or a fraction of the window                                  | `0.8`      |
-| `popup.size.height` | Rows, or a fraction of the window                                     | `0.85`     |
-| `pane.placement`    | `"left"` or `"right"`                                                 | `"right"`  |
-| `pane.size.width`   | Columns, or a fraction of the pane it splits                          | `48`       |
-| `keys`              | `false` leaves every shared key alone                                 | `true`     |
+| Option              | What it takes                                                                     | Default    |
+| ------------------- | --------------------------------------------------------------------------------- | ---------- |
+| `popup.placement`   | `"center"`, a side such as `"right"` or a corner such as `"top_left"`             | `"center"` |
+| `popup.margin.x`    | The space to the left or right edge of the window, in columns                     | `2`        |
+| `popup.margin.y`    | The space to the top or bottom edge of the window, in rows                        | `1`        |
+| `popup.size.width`  | Columns, or a fraction of the window                                              | `0.8`      |
+| `popup.size.height` | Rows, or a fraction of the window                                                 | `0.85`     |
+| `pane.placement`    | `"left"` or `"right"`                                                             | `"right"`  |
+| `pane.size.width`   | Columns, or a fraction of the pane it splits                                      | `48`       |
+| `keys`              | `false` leaves every shared key alone                                             | `true`     |
+| `list_detection`    | `true`, `false`, a table or a function, see [Which list opens](#which-list-opens) | `true`     |
 
 A key takes `type` (`"popup"`, the default, or `"pane"`) and the options of that type: `placement`, `size` and, for a popup, `margin`. They win over `setup()` for that key, and what you leave out comes from there.
 
 By default Rex for Mac has `⌥⌘T` on Reveal Toolbar, and `⌥⇧⌘T` is taken as well, for the pane header. Pick other keys if you use those.
+
+### Which list opens
+
+things.rex opens on the Things project that has exactly the name of your Rex session: in a session called `skycast`, that is the project `skycast`.
+
+Without such a project you get the list you viewed last in that session, and Today the first time. A restart of Rex, or a reload of its config, can forget that list.
+
+`list_detection` in `setup()` changes how the project is found:
+
+```lua
+-- only the list viewed last
+list_detection = false
+
+-- session names and their projects
+list_detection = { dots = "Dotfiles", ["web-shop"] = "Shop" }
+
+-- the same from a function, which gets the context of the Rex action and runs on every opening
+list_detection = function(ctx)
+	return { dots = "Dotfiles" }
+end
+```
+
+A session that isn't in the table still looks for a project of its own name.
 
 ### Placement and margin
 

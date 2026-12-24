@@ -249,9 +249,9 @@ function draw()
 	painter.draw(App.of(block), frame(size[1], size[2]))
 end
 
-local function start(state)
+local function start(state, options)
 	timers = {}
-	block = { cache = {}, state = state or {}, options = {}, redraw = plain }
+	block = { cache = {}, state = state or {}, options = options or {}, redraw = plain }
 	function block:after(seconds, fn)
 		timers[#timers + 1] = { at = clock + seconds, fn = fn }
 	end
@@ -305,7 +305,7 @@ local function check(id)
 end
 
 -- a to d are in Today and e is in the Inbox.
-local function open_block(more)
+local function open_block(more, options)
 	things = { items = {}, ids = 0, sessions = 0 }
 	for id in ("a b c d"):gmatch("%a") do
 		things.items[#things.items + 1] = { type = "to-do", id = id, attributes = { title = id, when = TODAY } }
@@ -314,7 +314,7 @@ local function open_block(more)
 	for _, item in ipairs(more or {}) do
 		things.items[#things.items + 1] = item
 	end
-	local app = start()
+	local app = start(nil, options)
 	wait(2)
 	return app
 end
@@ -914,6 +914,33 @@ test("a click beside or on an icon ticks, and one on the title only selects", fu
 	eq(get("a").completed, true)
 	click(2, first + 2)
 	eq(get("c").completed, true)
+end)
+
+test("a new block opens on its project, or on the list viewed last in its session", function()
+	local function project(id, title, attributes)
+		attributes = attributes or {}
+		attributes.title = title
+		return { type = "project", id = id, attributes = attributes }
+	end
+	local projects = {
+		project("done", "shop", { completed = true }),
+		project("shop", "shop"),
+	}
+	local function opens(options)
+		local view = open_block(projects, options).state.view
+		return type(view) == "table" and view.id or view
+	end
+	eq(opens({ session = "s1", project = "shop" }), "shop")
+	eq(opens({ session = "s4", project = "Shop" }), "today", "only the exact name")
+	eq(opens({ session = "s2", project = "nothing" }), "today")
+	press("cmd+1")
+	eq(opens({ session = "s2", project = "nothing" }), "inbox", "viewed last")
+	eq(opens({ session = "s2" }), "inbox")
+	eq(opens({ session = "s3" }), "today", "another session")
+	eq(opens({ session = "s2", project = "shop" }), "shop", "the project wins")
+	local app = start({ view = "someday" }, { session = "s2", project = "shop" })
+	wait(2)
+	eq(app.state.view, "someday", "a plugin restart keeps the list")
 end)
 
 test("every size can be drawn", function()

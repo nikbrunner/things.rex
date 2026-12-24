@@ -288,6 +288,21 @@ function Store:sidebar(entries, projects)
 	return sidebar
 end
 
+-- The open project of exactly that name.
+function Store:find_project(name)
+	return self:run(function(call)
+		local projects, err = list(call, "all-projects")
+		if not projects then
+			return nil, err
+		end
+		for _, project in ipairs(projects) do
+			if project.attributes.title == name and not lists.is_done(project) then
+				return project
+			end
+		end
+	end)
+end
+
 function Store:load(view, limit)
 	return self:run(function(call)
 		local settings, err = call("GetSettings", {})

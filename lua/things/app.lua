@@ -19,6 +19,10 @@ local READ_SECONDS = 1
 local MAX_RECENT = 9
 local LOGBOOK_STEP = 200
 
+-- The list viewed last in each Rex session, for the next block that opens there.
+-- shortcut: gone when the plugin restarts, write it to a file if that ever annoys.
+local last_views = {}
+
 local App = {}
 App.__index = App
 
@@ -28,7 +32,8 @@ function App.of(block)
 		return app
 	end
 	local state = block.state
-	state.view = state.view or "today"
+	local is_new = not state.view
+	state.view = state.view or last_views[block.options.session] or "today"
 	state.focus = state.focus or "list"
 	state.side = state.side or rows.view_key(state.view)
 	state.folded = state.folded or {}
@@ -58,6 +63,9 @@ function App.of(block)
 	end
 	app:rebuild()
 	block:after(0, function()
+		if is_new then
+			app:detect()
+		end
 		if app:load() then
 			app:search_soon(QUIET_SECONDS)
 		end
@@ -179,6 +187,16 @@ function App:is_lost(view, snapshot)
 	return today and not has_place(today, view)
 end
 
+-- Starts a new block on the project it was opened for, when Things has one of that name.
+function App:detect()
+	local name = self.block.options.project
+	local project = name and self.store:find_project(name)
+	if project then
+		self.state.view = { type = "project", id = project.id }
+		self.state.side = rows.view_key(self.state.view)
+	end
+end
+
 function App:load(polled)
 	self:cancel("walk_timer")
 	self.failures = polled and self.failures or 0
@@ -204,6 +222,9 @@ function App:load(polled)
 		return false
 	end
 	self.failures, self.next_poll = 0, 0
+	if self.block.options.session then
+		last_views[self.block.options.session] = view
+	end
 	self.snapshot, self.base = snapshot, snapshot
 	self.snapshots[rows.view_key(view)] = snapshot
 	if self.editor and self.store.edit ~= self.editor.edit then
