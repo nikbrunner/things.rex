@@ -377,7 +377,17 @@ function M.setup(opts)
 		title = "Things",
 		description = "Open Things in a popup, or hide it when it has the focus. Or open it in a pane.",
 		keywords = "todo to-do task today",
-		args = { type = "string?", placement = "string?", margin = "object?", size = "object?" },
+		-- Written out, since Rex takes a table with the key "type" for a schema.
+		args = {
+			type = "object",
+			additionalProperties = false,
+			properties = {
+				type = { type = "string" },
+				placement = { type = "string" },
+				margin = { type = "object" },
+				size = { type = "object" },
+			},
+		},
 		run = function(ctx, args)
 			if not rex.plugin then
 				error(NEEDS_PLUGINS, 0)
