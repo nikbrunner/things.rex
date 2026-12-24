@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.6.6](https://github.com/nikbrunner/things.rex/compare/v0.6.5...v0.6.6) (2026-12-24)
+
+### Highlights
+
+- When Things refuses or gives no answer, the reason stays at the bottom until your to-dos load.
+- With a Rex that is too old, the message names the version to update to: Rex for Mac 1.0.2.
+- Shortcuts with shift, such as `⇧⌘D`, accept the way Rex server 1.1.0-preview.4 reports them. I have only tested that with simulated key presses.
+- There is a [form for bug reports](https://github.com/nikbrunner/things.rex/issues/new?template=bug.yml), and the README says [where to look first](https://github.com/nikbrunner/things.rex#something-broken).
+
+### Bug Fixes
+
+* accept shortcuts with shift from newer Rex servers ([64ac2d5](https://github.com/nikbrunner/things.rex/commit/64ac2d5a1050d4540c4f7378a7b1473229ad5f90))
+* keep the reason on screen while nothing loads ([00b9ad4](https://github.com/nikbrunner/things.rex/commit/00b9ad44da41cb4efa00392eeb208ee4e4f60897))
+* name the versions of Rex and Things to update to ([edc8270](https://github.com/nikbrunner/things.rex/commit/edc8270abf2f3c5a8cfdb4a3dbb0a93e22fd7af0))
+
+
+### Documentation
+
+* say how to report a bug ([b5f76f0](https://github.com/nikbrunner/things.rex/commit/b5f76f065031de8beb4a5607b87d11aaf3695bce))
+
 ## 0.6.5 (2026-12-24)
 
 ### Highlights
