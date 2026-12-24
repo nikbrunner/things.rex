@@ -1,19 +1,22 @@
 -- Things 3 for Mac in a Rex popup or pane.
 --
 --   require("things").setup({
---   	popup = { width = 0.8, height = 0.85 },
---   	pane = { side = "right", width = 48 },
+--   	popup = { placement = "center", margin = { x = 2, y = 1 }, size = { width = 0.8, height = 0.85 } },
+--   	pane = { placement = "right", size = { width = 48 } },
 --   })
 --   rex.bind("alt+cmd+t", "things")
---   rex.bind("alt+shift+cmd+t", "things", { placement = "pane", width = 60 })
+--   rex.bind("alt+shift+cmd+t", "things", { type = "pane", size = { width = 60 } })
 --
 -- A key's arguments win over setup's options, and those over the defaults, which are the values
 -- above.
---   placement = "popup" | "pane"   for a key or `rex do things` only
---   popup     width and height are numbers of columns and rows, or up to 1 fractions of the window
---   pane      side is "left" or "right"; width is a number of columns, or below 1 a fraction of
---             the pane it splits
---   keys      false leaves every key alone, see shortcuts.lua
+--   type       "popup" | "pane", for a key or `rex do things` only
+--   placement  popup: "center", a side such as "right" or a corner such as "bottom_right"
+--              pane: "left" or "right"
+--   margin     popup only: the space to the edges that its placement touches. Whole numbers are
+--              columns and rows, numbers below 1 fractions of the window
+--   size       above 1 columns and rows. For a popup a number up to 1 is a fraction of the window,
+--              for a pane one below 1 a fraction of the pane it splits
+--   keys       false leaves every key alone, see shortcuts.lua
 --
 -- Rex and Things share some shortcuts. setup() hands them to the block while it has the focus, and
 -- everywhere else each one keeps what your config has bound to it before the call. So:
@@ -36,42 +39,70 @@ local function is_size(value)
 	return type(value) == "number" and value > 0
 end
 
+local function one_of(...)
+	local names = {}
+	for _, name in ipairs({ ... }) do
+		names[name] = true
+	end
+	return function(value)
+		return names[value] or false
+	end
+end
+
 local DEFAULTS = {
-	popup = { width = 0.8, height = 0.85 },
-	pane = { side = "right", width = 48 },
+	popup = { placement = "center", margin = { x = 2, y = 1 }, size = { width = 0.8, height = 0.85 } },
+	pane = { placement = "right", size = { width = 48 } },
 }
+local MARGIN = {
+	function(value)
+		return type(value) == "number" and value >= 0
+	end,
+	"0 or more cells, or a fraction of the window below 1",
+}
+-- A rule is a check and what it asks for, or a table of rules.
 local RULES = {
 	popup = {
-		width = { is_size, "a number of columns, or a fraction of the window up to 1" },
-		height = { is_size, "a number of rows, or a fraction of the window up to 1" },
+		placement = {
+			one_of("center", "top", "bottom", "left", "right", "top_left", "top_right", "bottom_left", "bottom_right"),
+			'"center", a side such as "right" or a corner such as "bottom_right"',
+		},
+		margin = { x = MARGIN, y = MARGIN },
+		size = {
+			width = { is_size, "a number of columns, or a fraction of the window up to 1" },
+			height = { is_size, "a number of rows, or a fraction of the window up to 1" },
+		},
 	},
 	pane = {
-		side = {
-			function(value)
-				return value == "left" or value == "right"
-			end,
-			'"left" or "right"',
-		},
-		width = {
-			function(value)
-				return is_size(value) and value ~= 1
-			end,
-			"a number of columns, or a fraction below 1",
+		placement = { one_of("left", "right"), '"left" or "right"' },
+		size = {
+			width = {
+				function(value)
+					return is_size(value) and value ~= 1
+				end,
+				"a number of columns, or a fraction below 1",
+			},
 		},
 	},
 }
+local RENAMED = { side = "placement", width = "size.width", height = "size.height" }
 
-local function merge(placement, base, over)
+local function merge(path, rules, base, over)
+	if type(over) ~= "table" then
+		error(("things: %s must be a table, not %s"):format(path, tostring(over)), 0)
+	end
 	local result = {}
 	for name, value in pairs(base) do
 		result[name] = value
 	end
-	for name, value in pairs(over or {}) do
-		local rule = RULES[placement][name]
+	for name, value in pairs(over) do
+		local rule = rules[name]
 		if not rule then
-			error(("things: %s has no option %q"):format(placement, tostring(name)), 0)
+			local hint = rules.size and RENAMED[name]
+			error(("things: %s has no option %q%s"):format(path, tostring(name), hint and ", use " .. hint or ""), 0)
+		elseif not rule[1] then
+			value = merge(path .. "." .. name, rule, base[name], value)
 		elseif not rule[1](value) then
-			error(("things: %s.%s must be %s, not %s"):format(placement, name, rule[2], tostring(value)), 0)
+			error(("things: %s.%s must be %s, not %s"):format(path, name, rule[2], tostring(value)), 0)
 		end
 		result[name] = value
 	end
@@ -144,6 +175,31 @@ local function fraction(value, cells, unit, fallback)
 	return cells and math.min((value + FRAME[unit]) / cells[unit], 1) or fallback
 end
 
+-- Where a popup starts on one axis, for a placement that names `first`, `last` or neither edge.
+local function start_of(placement, first, last, length, margin)
+	if placement:find(first, 1, true) then
+		return math.min(margin, 1 - length)
+	elseif placement:find(last, 1, true) then
+		return math.max(1 - length - margin, 0)
+	end
+	return (1 - length) / 2
+end
+
+local function bounds_of(window, options)
+	local cells, placement, default = window_cells(window), options.placement, DEFAULTS.popup.size
+	local width = fraction(options.size.width, cells, "columns", default.width)
+	local height = fraction(options.size.height, cells, "rows", default.height)
+	local function margin(value, unit)
+		return value < 1 and value or cells and value / cells[unit] or 0
+	end
+	return {
+		start_of(placement, "left", "right", width, margin(options.margin.x, "columns")),
+		start_of(placement, "top", "bottom", height, margin(options.margin.y, "rows")),
+		width,
+		height,
+	}
+end
+
 local OPEN = {}
 
 function OPEN.popup(_, options)
@@ -154,11 +210,8 @@ function OPEN.popup(_, options)
 	elseif block then
 		call("set_layer_state", { layer_id = layer, state = "normal", focus = true })
 	else
-		local cells = (options.width > 1 or options.height > 1) and window_cells(window)
-		local width = fraction(options.width, cells, "columns", DEFAULTS.popup.width)
-		local height = fraction(options.height, cells, "rows", DEFAULTS.popup.height)
 		call("new_layer", {
-			bounds = { (1 - width) / 2, (1 - height) / 2, width, height },
+			bounds = bounds_of(window, options),
 			focus = true,
 			layout = layout("popup"),
 		})
@@ -186,12 +239,12 @@ function OPEN.pane(ctx, options)
 		call("focus_block", { block_id = block })
 		return
 	end
-	local anchor, share = anchor_for(window, ctx.block_id), options.width
+	local anchor, share = anchor_for(window, ctx.block_id), options.size.width
 	if share > 1 then
 		local size = anchor and rex.block.call(TERMINAL, "size", { block_id = anchor })
-		share = size and size.columns and math.min(share / size.columns, 0.5) or 0.5
+		share = size and size.columns and math.min((share + FRAME.columns) / (size.columns + FRAME.columns), 0.5) or 0.5
 	end
-	local left = options.side == "left"
+	local left = options.placement == "left"
 	call("new_split", {
 		anchor_id = anchor,
 		direction = "horizontal",
@@ -205,16 +258,15 @@ end
 function M.setup(opts)
 	opts = opts or {}
 	for name, value in pairs(opts) do
-		local expected = RULES[name] and "table" or name == "keys" and "boolean"
-		if not expected then
+		if name ~= "keys" and not RULES[name] then
 			error(("things: setup has no option %q"):format(tostring(name)), 0)
-		elseif type(value) ~= expected then
-			error(("things: %s must be a %s, not %s"):format(name, expected, tostring(value)), 0)
+		elseif name == "keys" and type(value) ~= "boolean" then
+			error(("things: keys must be a boolean, not %s"):format(tostring(value)), 0)
 		end
 	end
 	local settings = {}
-	for placement, defaults in pairs(DEFAULTS) do
-		settings[placement] = merge(placement, defaults, opts[placement])
+	for kind, defaults in pairs(DEFAULTS) do
+		settings[kind] = merge(kind, RULES[kind], defaults, opts[kind] or {})
 	end
 
 	if not rex.plugin then
@@ -231,17 +283,22 @@ function M.setup(opts)
 		title = "Things",
 		description = "Open Things in a popup, or hide it when it has the focus. Or open it in a pane.",
 		keywords = "todo to-do task today",
-		args = { placement = "string?", side = "string?", width = "number?", height = "number?" },
+		args = { type = "string?", placement = "string?", margin = "object?", size = "object?" },
 		run = function(ctx, args)
 			if not rex.plugin then
 				error(NEEDS_PLUGINS, 0)
 			end
-			local placement = args.placement or "popup"
-			if not OPEN[placement] then
-				error(('things: placement must be "popup" or "pane", not %q'):format(placement), 0)
+			if OPEN[args.placement] then
+				error(("things: placement says where Things opens, use type = %q"):format(args.placement), 0)
 			end
-			local given = { side = args.side, width = args.width, height = args.height }
-			OPEN[placement](ctx, merge(placement, settings[placement], given))
+			local kind, given = args.type or "popup", {}
+			if not OPEN[kind] then
+				error(('things: type must be "popup" or "pane", not %q'):format(kind), 0)
+			end
+			for name, value in pairs(args) do
+				given[name] = name ~= "type" and value or nil
+			end
+			OPEN[kind](ctx, merge(kind, RULES[kind], settings[kind], given))
 		end,
 	})
 end

@@ -91,7 +91,7 @@ assert(actions.things and not actions.things_key, "keys = false leaves the keys 
 
 -- Popup: open, hide with the focus, bring back without it
 tab = { window_id = "w2", focused_block_id = "a", layers = { tiled("a", "b") } }
-setup({ popup = { width = 0.5 } })
+setup({ popup = { size = { width = 0.5 } } })
 local method, args = run()
 eq(method, "new_layer")
 near(args.bounds[1], 0.25)
@@ -101,7 +101,7 @@ near(args.bounds[4], 0.85)
 eq(args.focus, true)
 eq(args.layout.flavor, FLAVOR)
 eq(args.layout.options.mode, "popup")
-near(select(2, run({ width = 0.6 })).bounds[3], 0.6)
+near(select(2, run({ size = { width = 0.6 } })).bounds[3], 0.6)
 
 -- Popup in cells: "a" has the left half of a window with 200 columns and 50 rows
 tab.layers[1].layout = {
@@ -112,18 +112,36 @@ tab.layers[1].layout = {
 	},
 }
 columns, rows = 94, 48
-args = select(2, run({ width = 94, height = 23 }))
+args = select(2, run({ size = { width = 94, height = 23 } }))
 near(args.bounds[1], 0.25)
 near(args.bounds[2], 0.25)
 near(args.bounds[3], 0.5)
 near(args.bounds[4], 0.5)
-near(select(2, run({ width = 94 })).bounds[4], 0.85)
-near(select(2, run({ width = 500 })).bounds[3], 1)
+near(select(2, run({ size = { width = 94 } })).bounds[4], 0.85)
+near(select(2, run({ size = { width = 500 } })).bounds[3], 1)
 tab.tiled_zoomed_block_id = "a"
-near(select(2, run({ width = 44 })).bounds[3], 0.5)
+near(select(2, run({ size = { width = 44 } })).bounds[3], 0.5)
 tab.tiled_zoomed_block_id = nil
+
+-- Where the popup goes: x and y of one that takes half the width and half the height
+local function at(placement, margin, x, y)
+	local size = { width = 94, height = 23 }
+	local bounds = select(2, run({ type = "popup", placement = placement, margin = margin, size = size })).bounds
+	near(bounds[1], x)
+	near(bounds[2], y)
+end
+at("center", { x = 20, y = 5 }, 0.25, 0.25)
+at("top_left", { x = 20, y = 5 }, 0.1, 0.1)
+at("bottom_right", { x = 20, y = 5 }, 0.4, 0.4)
+at("bottom_right", nil, 0.49, 0.48)
+at("bottom_right", { x = 0, y = 0 }, 0.5, 0.5)
+at("bottom_right", { x = 0.2, y = 1 }, 0.3, 0.48)
+at("right", { x = 20, y = 5 }, 0.4, 0.25)
+at("top", { x = 20, y = 5 }, 0.25, 0.1)
+at("top_right", { x = 500, y = 500 }, 0, 0.5)
 columns, rows = nil, nil
-near(select(2, run({ width = 94 })).bounds[3], 0.8)
+near(select(2, run({ size = { width = 94 } })).bounds[3], 0.8)
+at("top_left", { x = 20, y = 0.1 }, 0, 0.1)
 
 tab.layers = { tiled("a", "b"), popup }
 method, args = run()
@@ -133,48 +151,52 @@ method, args = run(nil, "things")
 eq(method .. args.layer_id, "close_layerpopup")
 
 -- Pane: beside the focused pane, or the first one when the popup has the focus
-columns = 200
-method, args = run({ placement = "pane" }, "things")
+columns = 194
+method, args = run({ type = "pane" }, "things")
 eq(method, "new_split")
 eq(args.anchor_id, "a")
 eq(args.side, "after")
-near(args.ratio, 1 - 48 / 200)
+near(args.ratio, 1 - 54 / 200)
 eq(args.layout.options.mode, "pane")
 tab.layers = { tiled("a", "b") }
-eq(select(2, run({ placement = "pane" }, "b")).anchor_id, "b")
-setup({ pane = { side = "left", width = 60 } })
-args = select(2, run({ placement = "pane" }))
+eq(select(2, run({ type = "pane" }, "b")).anchor_id, "b")
+setup({ pane = { placement = "left", size = { width = 54 } } })
+args = select(2, run({ type = "pane" }))
 eq(args.side, "before")
 near(args.ratio, 0.3)
-args = select(2, run({ placement = "pane", side = "right", width = 0.25 }))
+args = select(2, run({ type = "pane", placement = "right", size = { width = 0.25 } }))
 eq(args.side, "after")
 near(args.ratio, 0.75)
 columns = 100
-near(select(2, run({ placement = "pane" })).ratio, 0.5)
+near(select(2, run({ type = "pane" })).ratio, 0.5)
 columns = nil
-near(select(2, run({ placement = "pane" })).ratio, 0.5)
+near(select(2, run({ type = "pane" })).ratio, 0.5)
 tab.layers = { tiled("a", "things") }
-method, args = run({ placement = "pane" })
+method, args = run({ type = "pane" })
 eq(method .. args.block_id, "focus_blockthings")
 
 -- What goes wrong
 tab = { window_id = "w2", focused_block_id = "a", layers = { tiled("a") }, refuses = "new_layer" }
 fails("refused", run)
-fails('placement must be "popup" or "pane", not "tab"', run, { placement = "tab" })
-fails('popup has no option "side"', run, { side = "left" })
-fails(
-	"popup.width must be a number of columns, or a fraction of the window up to 1, not 0",
-	setup,
-	{ popup = { width = 0 } }
-)
-fails(
-	"popup.height must be a number of rows, or a fraction of the window up to 1, not 0",
-	setup,
-	{ popup = { height = 0 } }
-)
-fails('pane.side must be "left" or "right", not top', setup, { pane = { side = "top" } })
-fails("pane.width must be a number of columns, or a fraction below 1, not 1", setup, { pane = { width = 1 } })
-fails('pane has no option "height"', setup, { pane = { height = 1 } })
+fails('type must be "popup" or "pane", not "tab"', run, { type = "tab" })
+fails('placement says where Things opens, use type = "pane"', run, { placement = "pane" })
+fails('popup has no option "side", use placement', run, { side = "left" })
+local where = 'popup.placement must be "center", a side such as "right" or a corner such as "bottom_right", not '
+fails(where .. "right_bottom", run, { placement = "right_bottom" })
+local cells = "popup.margin.x must be 0 or more cells, or a fraction of the window below 1, not -1"
+fails(cells, run, { margin = { x = -1 } })
+fails('pane has no option "margin"', run, { type = "pane", margin = { x = 1 } })
+fails('popup has no option "width", use size.width', setup, { popup = { width = 100 } })
+fails('popup.size has no option "side"', setup, { popup = { size = { side = 1 } } })
+fails("popup.size must be a table, not 100", setup, { popup = { size = 100 } })
+local columns_rule = "popup.size.width must be a number of columns, or a fraction of the window up to 1, not 0"
+fails(columns_rule, setup, { popup = { size = { width = 0 } } })
+local rows_rule = "popup.size.height must be a number of rows, or a fraction of the window up to 1, not 0"
+fails(rows_rule, setup, { popup = { size = { height = 0 } } })
+fails('pane.placement must be "left" or "right", not top', setup, { pane = { placement = "top" } })
+local pane_rule = "pane.size.width must be a number of columns, or a fraction below 1, not 1"
+fails(pane_rule, setup, { pane = { size = { width = 1 } } })
+fails('pane.size has no option "height"', setup, { pane = { size = { height = 1 } } })
 fails('setup has no option "popups"', setup, { popups = {} })
 fails("pane must be a table, not 48", setup, { pane = 48 })
 fails("keys must be a boolean, not no", setup, { keys = "no" })

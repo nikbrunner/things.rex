@@ -11,6 +11,9 @@ Press `⌘N` in things.rex and you get a new to-do. Press `⌘N` in the pane nex
 
 ![things.rex in a pane beside a shell. ⌘N makes a to-do, ⌘S and "fri" move it to Friday, ⌘K completes another one, and typing opens Quick Find. Then the shell gets the focus, and ⌘N opens a new Rex session.](docs/assets/readme/clip.webp)
 
+> [!WARNING]
+> There is no released version yet, and until the first one the options can change with any update.
+
 Two very new things sit underneath. Rex calls its Lua API for blocks experimental and hasn't documented it yet, and the MCP server in Things is a [public beta](https://culturedcode.com/things/support/articles/1100684/). An update to either can break this plugin.
 
 things.rex is unofficial. It is not made by Cultured Code, who make Things, or by Superlogical, who make Rex.
@@ -118,32 +121,52 @@ I haven't run things.rex with either plugin manager yet. Both specs follow their
 
 ## Options
 
-A popup of 100 columns and 30 rows, a pane on the left, and a second key that opens a wider pane:
+A popup with a fixed size in the middle, a pane on the left, and a second key that opens a wider pane:
 
 ```lua
 require("things").setup({
-	popup = { width = 100, height = 30 },
-	pane = { side = "left", width = 48 },
+	popup = { placement = "center", size = { width = 100, height = 30 } },
+	pane = { placement = "left", size = { width = 48 } },
 })
 rex.bind("alt+cmd+t", "things")
-rex.bind("alt+shift+cmd+t", "things", { placement = "pane", width = 60 })
+rex.bind("alt+shift+cmd+t", "things", { type = "pane", size = { width = 60 } })
 ```
 
-| Option         | What it takes                                                    | Default   |
-| -------------- | ---------------------------------------------------------------- | --------- |
-| `popup.width`  | A number of columns, or a fraction of the window up to 1         | `0.8`     |
-| `popup.height` | A number of rows, or a fraction of the window up to 1            | `0.85`    |
-| `pane.side`    | `"left"` or `"right"`                                            | `"right"` |
-| `pane.width`   | A number of columns, or a fraction below 1 of the pane it splits | `48`      |
-| `keys`         | `false` leaves every shared key alone                            | `true`    |
+`setup()` takes these:
 
-For `pane.width` to hold, turn off Autobalance splits in Rex, under Settings → Interface → Splits & Focus. While it is on, Rex evens out all panes of a tab whenever one opens or closes, and the width is lost.
+| Option              | What it takes                                                         | Default    |
+| ------------------- | --------------------------------------------------------------------- | ---------- |
+| `popup.placement`   | `"center"`, a side such as `"right"` or a corner such as `"top_left"` | `"center"` |
+| `popup.margin.x`    | The space to the left or right edge of the window, in columns         | `2`        |
+| `popup.margin.y`    | The space to the top or bottom edge of the window, in rows            | `1`        |
+| `popup.size.width`  | Columns, or a fraction of the window                                  | `0.8`      |
+| `popup.size.height` | Rows, or a fraction of the window                                     | `0.85`     |
+| `pane.placement`    | `"left"` or `"right"`                                                 | `"right"`  |
+| `pane.size.width`   | Columns, or a fraction of the pane it splits                          | `48`       |
+| `keys`              | `false` leaves every shared key alone                                 | `true`     |
 
-Columns and rows can be off by one or two, depending on the padding you set in Rex. The popup needs a terminal pane in the same tab to work them out, and opens at its default size without one.
-
-The action `things` takes `placement` (`"popup"` or `"pane"`), `width`, `height` and `side`. They win over `setup()` for that key.
+A key takes `type` (`"popup"`, the default, or `"pane"`) and the options of that type: `placement`, `size` and, for a popup, `margin`. They win over `setup()` for that key, and what you leave out comes from there.
 
 By default Rex for Mac has `⌥⌘T` on Reveal Toolbar, and `⌥⇧⌘T` is taken as well, for the pane header. Pick other keys if you use those.
+
+### Placement and margin
+
+The placement pins the popup to the edges it names: `"top"`, `"bottom"`, `"left"`, `"right"`, `"top_left"`, `"top_right"`, `"bottom_left"` or `"bottom_right"`. The margin is the space it keeps to those edges. So a corner uses `x` and `y`, `"right"` uses only `x`, and `"center"` uses neither.
+
+### Numbers
+
+A small number is a fraction and a bigger one counts cells, which are columns or rows. Where the line is depends on the option:
+
+| Option         | Fraction                                                   | Cells       | Exactly `1`       |
+| -------------- | ---------------------------------------------------------- | ----------- | ----------------- |
+| `popup.size`   | Up to `1`: `0.5` is half the window                        | Above `1`   | The whole window  |
+| `popup.margin` | Below `1`: `0.1` is a tenth of the window, `0` is no space | From `1` up | One column or row |
+| `pane.size`    | Below `1`: `0.25` is a quarter of the pane it splits       | Above `1`   | Not allowed       |
+
+- A popup is never bigger than the window, and a pane given in columns takes half of the pane it splits at most.
+- Columns and rows can be off by one or two, depending on the padding you set in Rex.
+- A popup needs a terminal pane in the same tab to work out cells. Without one, a size in cells falls back to its default and a margin in cells to `0`.
+- For `pane.size` to hold, turn off Autobalance splits in Rex, under Settings → Interface → Splits & Focus. While it is on, Rex evens out all panes of a tab whenever one opens or closes, and the width is lost.
 
 ## Keys
 
