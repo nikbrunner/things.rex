@@ -238,6 +238,7 @@ package.loaded["things.mcp"] = {
 }
 
 local App = require("things.app")
+local rows = require("things.rows")
 local keys = require("things.keys")
 local painter = require("things.draw")
 
@@ -941,6 +942,76 @@ test("a new block opens on its project, or on the list viewed last in its sessio
 	local app = start({ view = "someday" }, { session = "s2", project = "shop" })
 	wait(2)
 	eq(app.state.view, "someday", "a plugin restart keeps the list")
+end)
+
+test("a change shows after one session, and a pause after several loads the rest once", function()
+	local app = open_block()
+	local sessions = things.sessions
+	press("cmd+k")
+	eq(things.sessions - sessions, 1)
+	eq(app.rows[rows.index(app.rows, "a")].dim, true)
+	press("down", "cmd+k", "down", "cmd+k")
+	eq(things.sessions - sessions, 3)
+	eq(get("b").completed and get("c").completed, true)
+	wait(0.9)
+	eq(things.sessions - sessions, 4, "one full load")
+end)
+
+test("a to-do that leaves the list is gone before the next key", function()
+	local app = open_block()
+	press("cmd+r", "cmd+r")
+	eq(get("a").when, "anytime")
+	eq(rows.index(app.rows, "a"), nil)
+	eq(get("b").when .. get("c").when, TODAY .. TODAY, "the second key changes nothing")
+	press("down", "backspace")
+	eq(rows.index(app.rows, "b"), nil)
+	eq(app.state.cursor, "c")
+	press("cmd+z")
+	eq(app.state.cursor, "b", "undo follows at once")
+end)
+
+test("a star comes and goes with the change", function()
+	local app = open_block({
+		{ type = "project", id = "p", attributes = { title = "p" } },
+		{ type = "to-do", id = "f", attributes = { title = "f", when = "anytime", ["list-id"] = "p" } },
+	}, { project = "p" })
+	local function star()
+		return app.rows[rows.index(app.rows, "f")].star
+	end
+	eq(star(), false)
+	press("cmd+t")
+	eq(star(), "today")
+	press("cmd+e")
+	eq(star(), "evening")
+	press("cmd+r")
+	eq(star(), false)
+end)
+
+test("a change is saved, also when the list can't be read after it", function()
+	local app = open_block()
+	local save = tools.CreateOrUpdateItems
+	tools.CreateOrUpdateItems = function(args)
+		things.refuses = "GetListContents"
+		return save(args)
+	end
+	press("cmd+e")
+	tools.CreateOrUpdateItems, things.refuses = save, nil
+	eq(get("a").when, "evening")
+	wait(9)
+	eq(app.snapshot.items[1].attributes.when, "evening")
+	press("cmd+z")
+	eq(get("a").when, TODAY)
+end)
+
+test("the full load waits for a box to close", function()
+	local app = open_block()
+	press("cmd+e", "cmd+s")
+	local snapshot = app.snapshot
+	wait(0.9)
+	eq(app.snapshot, snapshot)
+	press("esc")
+	wait(0.9)
+	assert(app.snapshot ~= snapshot)
 end)
 
 test("every size can be drawn", function()

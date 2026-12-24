@@ -11,6 +11,8 @@ local POLL_SECONDS = 5
 -- A load holds up the keys behind it, so it waits for a pause.
 local QUIET_SECONDS = 1
 local SAVE_SECONDS = 0.5
+-- The pause after a change that the full load waits for.
+local REFRESH_SECONDS = 0.3
 local WALK_SECONDS = 0.12
 local SEARCH_SECONDS = 0.25
 local MESSAGE_SECONDS = 4
@@ -18,6 +20,8 @@ local MAX_PAUSE_SECONDS = 120
 local READ_SECONDS = 1
 local MAX_RECENT = 9
 local LOGBOOK_STEP = 200
+-- Lists that load by the page or show what is done or deleted. A change there loads everything.
+local PAGED = { logbook = true, ["logged-projects"] = true, trash = true }
 
 -- The list viewed last in each Rex session, for the next block that opens there.
 -- shortcut: gone when the plugin restarts, write it to a file if that ever annoys.
@@ -199,6 +203,7 @@ end
 
 function App:load(polled)
 	self:cancel("walk_timer")
+	self:cancel("refresh_timer")
 	self.failures = polled and self.failures or 0
 	local view = self.state.view
 	local snapshot, err = self.store:load(view, self.limit)
@@ -251,6 +256,60 @@ function App:reload()
 	elseif self:load() then
 		self:search_soon(QUIET_SECONDS)
 	end
+end
+
+-- Runs a change to to-dos so that the store also reads the list on screen, in the same session.
+-- That is much faster than a full load.
+function App:peeking(change)
+	local quick = self.snapshot and not self.editor and self.state.focus == "list" and not PAGED[self.state.view]
+	for _, item in ipairs(quick and self:targets() or {}) do
+		quick = quick and item.type == "to-do"
+	end
+	self.store.peek, self.store.seen = quick and self.state.view or nil, nil
+	local result, err = change(self.store)
+	self.store.peek = nil
+	return result, err
+end
+
+-- Shows what the change saw and leaves the counts and progress to a full load after a pause.
+-- Without that, or with a project it doesn't know yet, everything loads at once.
+function App:refresh()
+	local seen, snapshot = self.store.seen, self.snapshot
+	self.store.seen = nil
+	local fits = seen and rows.view_key(seen.view) == rows.view_key(self.state.view)
+	for _, item in ipairs(fits and seen.items or {}) do
+		local id = item.attributes["list-id"]
+		fits = fits and (not id or snapshot.projects[id] or snapshot.areas[id])
+	end
+	if not fits then
+		return self:reload()
+	end
+	local new = {}
+	for key, value in pairs(snapshot) do
+		new[key] = value
+	end
+	new.items, new.today, new.deadlines, new.headings = seen.items, seen.today, seen.deadlines, {}
+	for _, item in ipairs(seen.items) do
+		if item.type == "heading" then
+			new.headings[item.id] = item
+		end
+	end
+	self.snapshot, self.snapshots[rows.view_key(seen.view)] = new, new
+	self:rebuild()
+	self.wanted, self.fresh = nil, nil
+	self.block:redraw()
+	self:reload_soon()
+end
+
+function App:reload_soon()
+	self:after("refresh_timer", REFRESH_SECONDS, function()
+		local busy = self.overlay or self.save_timer or self.walk_timer
+		if busy or rex.time.monotonic() - self.last_key < REFRESH_SECONDS then
+			self:reload_soon()
+		else
+			self:reload()
+		end
+	end)
 end
 
 function App:poll()
@@ -565,7 +624,7 @@ end
 -- Runs a change and loads what it did. `note` says what the list itself doesn't show.
 function App:act(change, note)
 	local last = self.store.last
-	local result, err = change(self.store)
+	local result, err = self:peeking(change)
 	if self.editor then
 		self.editor:refresh()
 	end
@@ -576,7 +635,7 @@ function App:act(change, note)
 	elseif note then
 		self:say(note)
 	end
-	self:reload()
+	self:refresh()
 	return result
 end
 
@@ -686,7 +745,9 @@ function App:delete()
 	local neighbour = self.state.focus == "sidebar" and self:side_neighbour()
 	local below = not neighbour and self:key_beside()
 	local function run()
-		local done, err = self.store:trash(items)
+		local done, err = self:peeking(function(store)
+			return store:trash(items)
+		end)
 		if done and neighbour then
 			self:show(neighbour)
 			self.state.focus = "sidebar"
@@ -694,7 +755,7 @@ function App:delete()
 			self.wanted = below
 		end
 		self:say(done and "Moved to the Trash" or err, not done)
-		self:reload()
+		self:refresh()
 	end
 	if #items == 1 and items[1].type == "to-do" then
 		return run()

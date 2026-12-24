@@ -74,6 +74,14 @@ local function by_id(items)
 	return map
 end
 
+local function ids_of(items)
+	local ids = {}
+	for _, item in ipairs(items) do
+		ids[item.id] = true
+	end
+	return ids
+end
+
 local function ref(item)
 	return { type = item.type, id = item.id }
 end
@@ -332,7 +340,7 @@ function Store:load(view, limit)
 			areas = {},
 			sidebar = self:sidebar(loaded.sidebar, loaded["all-projects"]),
 			headings = {},
-			today = {},
+			today = ids_of(loaded.today),
 			counts = { inbox = 0, today = 0 },
 			group_today = settings.groupTodayByList == true,
 		}
@@ -345,9 +353,6 @@ function Store:load(view, limit)
 			if item.type == "heading" then
 				snapshot.headings[item.id] = item
 			end
-		end
-		for _, item in ipairs(loaded.today) do
-			snapshot.today[item.id] = true
 		end
 		for id in pairs(snapshot.counts) do
 			for _, item in ipairs(loaded[id]) do
@@ -635,8 +640,23 @@ function Store:write(fn)
 	end
 	return self:run(function(call)
 		self.stats = {}
-		return fn(call)
+		local value, err = fn(call)
+		if value and self.peek then
+			self.seen = self:visible(call, self.peek)
+		end
+		return value, err
 	end)
+end
+
+-- What a list shows now, or nil when a read fails, which doesn't make the change a failure.
+function Store:visible(call, view)
+	local items = list(call, view)
+	local today = view == "today" and items or items and list(call, "today")
+	local deadlines = view == "upcoming" and today and list(call, "deadlines") or nil
+	if not today or view == "upcoming" and not deadlines then
+		return nil
+	end
+	return { view = view, items = items, today = ids_of(today), deadlines = deadlines }
 end
 
 -- Undo
