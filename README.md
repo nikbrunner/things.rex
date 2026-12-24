@@ -9,7 +9,10 @@
 
 Press `⌘N` in things.rex and you get a new to-do. Press `⌘N` in the pane next to it and Rex opens a new session, as it always does. The shortcuts are the ones from Things, and each goes to the pane that has the focus.
 
-![things.rex in a pane beside a shell. ⌘N makes a to-do, ⌘S and "fri" move it to Friday, ⌘K completes another one, and typing opens Quick Find. Then the shell gets the focus, and ⌘N opens a new Rex session.](docs/assets/readme/clip.webp)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/nikbrunner/things.rex/media/popup-dark.webp">
+  <img alt="things.rex opens in a popup over Neovim. A new to-do gets the title “Pick up the parcel” and moves to Monday, where Upcoming shows it. Another one moves down and is completed. Typing “soil” finds a to-do in another project, and esc closes the popup." src="https://raw.githubusercontent.com/nikbrunner/things.rex/media/popup-light.webp">
+</picture>
 
 > [!WARNING]
 > There is no released version yet, and until the first one the options can change with any update.
@@ -20,27 +23,31 @@ things.rex is unofficial. It is not made by Cultured Code, who make Things, or b
 
 ## What it can do
 
-![Today in the popup, with the lists on the left](docs/assets/readme/today.png)
-
 It shows your lists, projects, areas and headings, and you create, edit, schedule, tag, move, reorder and complete to-dos in them. With the mouse you can select a to-do, tick its box and scroll.
 
-| An open to-do                                                                                     | When                                                                  |
-| ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| ![An open to-do with notes, a checklist, a tag and a deadline](docs/assets/readme/open-to-do.png) | ![The When picker with a small calendar](docs/assets/readme/when.png) |
+| An open to-do                                                                                                                                                                                                                                                                                                                 | When                                                                                                                                                                                                                                                                                        |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/nikbrunner/things.rex/media/open-to-do-dark.webp"><img alt="An open to-do with notes, a checklist, a tag and a deadline" src="https://raw.githubusercontent.com/nikbrunner/things.rex/media/open-to-do-light.webp"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/nikbrunner/things.rex/media/when-dark.webp"><img alt="The When picker with a small calendar" src="https://raw.githubusercontent.com/nikbrunner/things.rex/media/when-light.webp"></picture> |
 
-| Quick Find                                                                                   | The narrow pane                                                 |
-| -------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| ![Quick Find with a project and a to-do that match "gar"](docs/assets/readme/quick-find.png) | ![Today in a pane 48 columns wide](docs/assets/readme/pane.png) |
+| Quick Find                                                                                                                                                                                                                                                                                                     | Upcoming                                                                                                                                                                                                                                                                                                              |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/nikbrunner/things.rex/media/quick-find-dark.webp"><img alt="Quick Find with three to-dos that match “wa”" src="https://raw.githubusercontent.com/nikbrunner/things.rex/media/quick-find-light.webp"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/nikbrunner/things.rex/media/upcoming-dark.webp"><img alt="Upcoming with the to-dos and deadlines of the next days" src="https://raw.githubusercontent.com/nikbrunner/things.rex/media/upcoming-light.webp"></picture> |
 
-The to-dos in the pictures are invented. The colors come from your terminal theme.
+The to-dos in the pictures are invented, and you can try things.rex with the same ones once it is installed. The demo never reaches Things, and it starts over each time it opens:
+
+```sh
+rex do things demo=true
+```
+
+The colors come from your terminal theme.
 
 ## A floating list for your project
 
-Keep the to-dos of a project in the corner while you work on it with a coding agent. You tick them off in the popup, and an agent that uses the MCP server in Things reads and changes the same list.
+Keep the to-dos of a project in the corner while you work on it, and tick them off as you go. Every Rex session has its own list. Switch to another project and its list is there, switch back and the first one is still open, just as you left it.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/floating-list-dark.webp">
-  <img alt="A coding agent works in a terminal that fills the window. ⌃T opens things.rex in a small popup in the bottom right corner, on the project that is named like the session. Back in the terminal, the user asks the agent for one of the to-dos, and it shows as done in the popup. ⌃T focuses the popup again and ⌘K completes another one." src="docs/assets/readme/floating-list-light.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/nikbrunner/things.rex/media/floating-dark.webp">
+  <img alt="A long narrow list floats over Neovim in the session skycast. After a line of code is written, its to-do is ticked off. The session inkwell has a list of its own, which gets a new to-do. Back in skycast the list is still open with the ticked to-do, and so is the one in inkwell." src="https://raw.githubusercontent.com/nikbrunner/things.rex/media/floating-light.webp">
 </picture>
 
 This binding opens it in the bottom right corner:
@@ -50,16 +57,15 @@ rex.bind("ctrl+t", "things", {
 	type = "popup",
 	placement = "bottom_right",
 	margin = { x = 11, y = 5 },
-	size = { width = 45, height = 30 },
+	size = { width = 40, height = 30 },
 })
 ```
 
 [Options](#options) explains the placement, the margin and the numbers.
 
-The popup opens on the project that has the name of your Rex session. For other names see [Which list opens](#which-list-opens). Click back into your terminal, and the popup stays open and shows what the agent changes within a few seconds. The same key brings the focus back to it, and closes it when it has the focus.
+The popup opens on the project that has the name of your Rex session. For other names see [Which list opens](#which-list-opens). Click back into your terminal, and the popup stays open. The same key brings the focus back to it, and closes it when it has the focus.
 
-> [!TIP]
-> Every Rex session can have its own popup, all open at the same time, and each shows its own project. Switch the session, and the list of that project is already there.
+It shows changes from elsewhere within a few seconds: from Things on your iPhone, or from an agent that uses the MCP server in Things.
 
 The binding takes `⌃T` away from the programs in your panes. Claude Code shows its task list with it, so pick another key if you need that.
 
@@ -69,6 +75,11 @@ Things and Rex use many of the same shortcuts: `⌘N`, `⌘K`, `⌘T`, `⌘D`, `
 
 - With the focus in things.rex, the key goes to things.rex.
 - Everywhere else it does what your Rex config bound to it, or what Rex does by default.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/nikbrunner/things.rex/media/pane-dark.webp">
+  <img alt="things.rex in a pane beside a shell. A to-do is completed, a new one is added, and ⌘F opens Quick Find. Then the shell gets the focus, and there ⌘F opens the search bar of Rex." src="https://raw.githubusercontent.com/nikbrunner/things.rex/media/pane-light.webp">
+</picture>
 
 So nothing moves to a prefix or a second layer, and the keys in your other panes stay as they are.
 
@@ -111,7 +122,7 @@ curl -fsSL https://raw.githubusercontent.com/nikbrunner/things.rex/main/install.
 ### By hand
 
 ```sh
-git clone https://github.com/nikbrunner/things.rex ~/.local/share/rex/things.rex
+git clone --single-branch https://github.com/nikbrunner/things.rex ~/.local/share/rex/things.rex
 ln -s ~/.local/share/rex/things.rex/lua/things ~/.config/rex/things
 ```
 

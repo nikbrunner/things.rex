@@ -124,10 +124,11 @@ install() {
 	check_machine
 	check_places
 	if [ -d "$checkout" ]; then
-		git -C "$checkout" pull --quiet --ff-only || fail "$checkout could not be updated."
+		git -C "$checkout" pull --quiet --ff-only origin main || fail "$checkout could not be updated."
 	else
 		mkdir -p "$(dirname "$checkout")"
-		git clone --quiet "$REPO" "$checkout" || fail "$REPO could not be cloned."
+		# The branch media holds the pictures of the README, which nobody needs here.
+		git clone --quiet --single-branch "$REPO" "$checkout" || fail "$REPO could not be cloned."
 	fi
 	mkdir -p "$folder"
 	is_our_link || ln -s "$target" "$link"

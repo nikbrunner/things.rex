@@ -16,6 +16,7 @@ commit() {
 	git -C "$ROOT/origin" -c user.name=test -c user.email=test@example.com commit --quiet -m "$1"
 }
 commit one
+git -C "$ROOT/origin" branch media
 
 new_home() {
 	HOME_DIR=$ROOT/$1
@@ -44,6 +45,7 @@ stop() {
 }
 says() { grep -qF -e "$1" "$ROOT/out" || stop "does not say: $1"; }
 linked() { [ "$(readlink "$(dirname "$CONFIG")/things")" = "$CHECKOUT/lua/things" ] || stop "no link"; }
+only_main() { [ -z "$(git -C "$CHECKOUT" branch -r --list origin/media)" ] || stop "fetched the pictures"; }
 same() { cmp -s "$1" "$2" || stop "$1 has changed"; }
 untouched() { [ ! -e "$CHECKOUT" ] || stop "cloned although it stopped"; }
 checks() { rex config check "$CONFIG" | grep -q 'nikbrunner.things: Lua module things.block' || stop "Rex does not see the plugin"; }
@@ -55,6 +57,7 @@ linked
 checks
 says "Reload Config"
 [ "$(wc -l <"$CONFIG")" -eq 2 ] || stop "init.lua should have two lines"
+only_main
 
 CASE="second run"
 cp "$CONFIG" "$ROOT/before"
