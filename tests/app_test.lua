@@ -1269,6 +1269,23 @@ test("every size can be drawn", function()
 	size = { 96, 28 }
 end)
 
+test("a shortcut with shift works by its character too", function()
+	local app = open_block()
+	for key, kind in pairs({ ["cmd+D"] = "shift+cmd+d", ["cmd+T"] = "shift+cmd+t", ["shift+cmd+M"] = "shift+cmd+m" }) do
+		press(kind)
+		local title = assert(app.overlay, kind).title
+		press("esc", key)
+		eq(assert(app.overlay, key).title, title, key)
+		press("esc")
+	end
+	press("ctrl+,", "ctrl+>")
+	eq(get("a").deadline, "2026-12-30")
+	press("ctrl+shift+<")
+	eq(get("a").deadline, TODAY)
+	press("ctrl+}")
+	eq(get("a").when, "2026-12-30")
+end)
+
 local failed = 0
 for _, case in ipairs(tests) do
 	local ok, err = xpcall(case.fn, debug.traceback)

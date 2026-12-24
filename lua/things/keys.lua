@@ -332,8 +332,22 @@ local function type_text(app, text, pasted)
 	end
 end
 
+local UNSHIFTED = { ["{"] = "[", ["}"] = "]", ["<"] = ",", [">"] = "." }
+
+-- Rex 1.1.0-preview.4 names the character that shift gives, as in cmd+D, and earlier ones the key,
+-- as in shift+cmd+d. The tables here have the second form.
+local function with_shift(key)
+	local mods, char = key:match("^(.*%+)(.)$")
+	local plain = mods and (UNSHIFTED[char] or char:match("%u") and char:lower())
+	if not plain then
+		return key
+	end
+	mods = mods:gsub("shift%+", "")
+	return (mods == "ctrl+" and "ctrl+shift+" or "shift+" .. mods) .. plain
+end
+
 local function run_key(app, event)
-	local name = event.key
+	local name = with_shift(event.key)
 	if app.moving and not MOVES[name] then
 		if name == "cmd+z" then
 			return app:cancel_move()
