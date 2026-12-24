@@ -307,6 +307,7 @@ M.help = {
 	esc = close_box,
 }
 
+local MOVES = { ["cmd+up"] = true, ["cmd+down"] = true }
 local WALKS = { up = true, down = true, ["ctrl+alt+cmd+up"] = true, ["ctrl+alt+cmd+down"] = true }
 
 local function typed(event)
@@ -333,6 +334,13 @@ end
 
 local function run_key(app, event)
 	local name = event.key
+	if app.moving and not MOVES[name] then
+		if name == "cmd+z" then
+			return app:cancel_move()
+		elseif not app:finish_move() then
+			return
+		end
+	end
 	if app.overlay then
 		local kind = app.overlay.kind
 		local run = (M[kind] or M.box)[name]
@@ -381,7 +389,9 @@ end
 
 function M.paste(app, text)
 	app.last_key, app.follow = rex.time.monotonic(), true
-	type_text(app, text, true)
+	if app:finish_move() then
+		type_text(app, text, true)
+	end
 	app:keep()
 end
 

@@ -20,6 +20,9 @@ local MAX_PAUSE_SECONDS = 120
 local READ_SECONDS = 1
 local MAX_RECENT = 9
 local LOGBOOK_STEP = 200
+-- Lists where cmd+up and cmd+down show at once and are saved after a pause, besides projects and
+-- areas. Upcoming can show a to-do twice.
+local MOVABLE = { inbox = true, today = true, tomorrow = true, anytime = true, someday = true }
 -- Lists that load by the page or show what is done or deleted. A change there loads everything.
 local PAGED = { logbook = true, ["logged-projects"] = true, trash = true }
 
@@ -303,7 +306,7 @@ end
 
 function App:reload_soon()
 	self:after("refresh_timer", REFRESH_SECONDS, function()
-		local busy = self.overlay or self.save_timer or self.walk_timer
+		local busy = self.overlay or self.save_timer or self.walk_timer or self.moving
 		if busy or rex.time.monotonic() - self.last_key < REFRESH_SECONDS then
 			self:reload_soon()
 		else
@@ -315,7 +318,7 @@ end
 function App:poll()
 	local now = rex.time.monotonic()
 	local quiet = now - self.last_key >= QUIET_SECONDS and now >= self.next_poll
-	if quiet and not self.overlay and not self.save_timer and not self.walk_timer then
+	if quiet and not self.overlay and not self.save_timer and not self.walk_timer and not self.moving then
 		self:load(true)
 	end
 end
@@ -323,7 +326,9 @@ end
 -- Quick Find and the pickers search in this, which is loaded ahead and again when they open.
 function App:search_soon(seconds)
 	self:after("search_timer", seconds or (self.found and SEARCH_SECONDS or 0), function()
-		if self.overlay or not self.store.down then
+		if self.moving then
+			self:search_soon(QUIET_SECONDS)
+		elseif self.overlay or not self.store.down then
 			self:load_search()
 		end
 	end)
@@ -859,10 +864,94 @@ function App:reorder(position)
 	end
 	local row = self:row()
 	local items = row and row.kind == "heading" and { row.item } or self:targets()
-	if items[1] then
-		self:act(function(store)
-			return store:reorder(items, position, self.state.view)
+	if not items[1] then
+		return
+	elseif self:can_move(items, position) then
+		return self:move_items(items, position)
+	end
+	self:act(function(store)
+		return store:reorder(items, position, self.state.view)
+	end)
+end
+
+function App:can_move(items, position)
+	local view = self.state.view
+	local listed = MOVABLE[view] or type(view) == "table" and view.type ~= "tag"
+	local can = listed and self.snapshot and not self.editor and (position == "up" or position == "down")
+	for _, item in ipairs(items) do
+		can = can and item.type == "to-do"
+	end
+	return can
+end
+
+-- Moves to-dos on screen only, since a held key repeats faster than Things answers. `moving` is
+-- what is still to save: the snapshot from before, the items and where they go.
+function App:move_items(items, position)
+	local view, snapshot = self.state.view, self.snapshot
+	local entries, target, err = self.store:shifted(view, snapshot.items, items, position)
+	if err then
+		return self:say(err, true)
+	elseif entries then
+		local new = {}
+		for key, value in pairs(snapshot) do
+			new[key] = value
+		end
+		new.items, self.snapshot = entries, new
+		self.moving = self.moving or { before = snapshot, view = view, items = items }
+		self.moving.target = target
+		self:rebuild()
+	end
+	if self.moving then
+		self:after("move_timer", REFRESH_SECONDS, function()
+			self:finish_move()
 		end)
+	end
+end
+
+-- Saves a move, and false when that failed. Every other key and a click come after it.
+function App:finish_move()
+	local moving = self:take_move()
+	if not moving then
+		return true
+	end
+	return self:act(function(store)
+		local moved, err = store:reorder(moving.items, moving.target, moving.view)
+		if not moved then
+			self.snapshot = moving.before
+			self:rebuild()
+		end
+		return moved, err
+	end) ~= nil
+end
+
+-- The move that is still to save, or nil when the to-dos are back where they were.
+function App:take_move()
+	local moving = self.moving
+	self.moving = nil
+	self:cancel("move_timer")
+	for i, item in ipairs(moving and moving.before.items or {}) do
+		if item.id ~= self.snapshot.items[i].id then
+			return moving
+		end
+	end
+end
+
+function App:cancel_move()
+	self.snapshot = self.moving.before
+	self.moving = nil
+	self:cancel("move_timer")
+	self:rebuild()
+	self:say("Undone: Reorder")
+end
+
+-- The block closes: what is not saved yet is saved now.
+function App:close()
+	local moving = self:take_move()
+	if moving then
+		self.store:reorder(moving.items, moving.target, moving.view)
+	end
+	if self.editor then
+		self.store:flush(self.editor.edit)
 	end
 end
 
@@ -1177,7 +1266,7 @@ function App:mouse(event)
 		self.follow = false
 		return
 	end
-	if event.kind ~= "press" or event.button ~= "left" or self.overlay then
+	if event.kind ~= "press" or event.button ~= "left" or self.overlay or not self:finish_move() then
 		return
 	end
 	local hit = self.hits[at_side and "side" or "list"][event.y]

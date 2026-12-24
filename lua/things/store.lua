@@ -1343,6 +1343,56 @@ function Store:reopen(items)
 	return self:set_status(items, "open")
 end
 
+-- The entry that the items pass on their way up or down, nil at the end of their section, or
+-- nil and why they can't move.
+function Store:neighbour(view, entries, items, position)
+	local wanted, section, siblings, first, last, count = by_id(items), nil, {}, nil, nil, 0
+	for _, entry in ipairs(entries) do
+		local own = wanted[entry.id] and self:section(entry, view)
+		if own then
+			if section and own ~= section then
+				return nil, "Only items of the same section can move together"
+			end
+			section, count = own, count + 1
+		end
+	end
+	if count < #items or not ordered_list(view) then
+		return nil, "This list keeps its own order"
+	end
+	for _, entry in ipairs(entries) do
+		if self:section(entry, view) == section then
+			siblings[#siblings + 1] = entry
+			if wanted[entry.id] then
+				first, last = first or #siblings, #siblings
+			end
+		end
+	end
+	return siblings[position == "up" and first - 1 or last + 1]
+end
+
+-- The entries with the items one place up or down, without asking Things, and the position that
+-- says so to `reorder`. It names the entry they passed, so one that is added elsewhere meanwhile
+-- doesn't matter. At the end of the section there is nothing to return.
+function Store:shifted(view, entries, items, position)
+	local neighbour, err = self:neighbour(view, entries, items, position)
+	if not neighbour then
+		return nil, nil, err
+	end
+	local wanted, block, result = by_id(items), {}, {}
+	for _, entry in ipairs(entries) do
+		block[#block + 1] = wanted[entry.id] and entry or nil
+	end
+	for _, entry in ipairs(entries) do
+		if entry.id == neighbour.id then
+			append(result, position == "up" and block or { entry })
+			append(result, position == "up" and { entry } or block)
+		elseif not wanted[entry.id] then
+			result[#result + 1] = entry
+		end
+	end
+	return result, { [position == "up" and "before" or "after"] = ref(neighbour) }
+end
+
 function Store:reorder(items, position, view)
 	view = view or self.view
 	local area = items[1].attributes["area-id"]
@@ -1354,30 +1404,12 @@ function Store:reorder(items, position, view)
 		if not places then
 			return nil, entries
 		end
-		if #places < #items then
-			return nil, "This list keeps its own order"
-		end
-		local wanted, section, siblings, first, last = by_id(items), nil, {}, nil, nil
-		for _, entry in ipairs(entries) do
-			if wanted[entry.id] then
-				local own = self:section(entry, view)
-				if section and own ~= section then
-					return nil, "Only items of the same section can move together"
-				end
-				section = own
-			end
-		end
-		for _, entry in ipairs(entries) do
-			if self:section(entry, view) == section then
-				siblings[#siblings + 1] = entry
-				if wanted[entry.id] then
-					first, last = first or #siblings, #siblings
-				end
-			end
+		local neighbour, neighbour_error = self:neighbour(view, entries, items, position)
+		if neighbour_error then
+			return nil, neighbour_error
 		end
 		local target = position
 		if position == "up" or position == "down" then
-			local neighbour = siblings[position == "up" and first - 1 or last + 1]
 			if not neighbour then
 				return items
 			end

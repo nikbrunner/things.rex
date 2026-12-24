@@ -33,8 +33,8 @@ rex.block_type({
 	},
 	close = function(self)
 		local app = self.cache.app
-		if app and app.editor then
-			app.store:flush(app.editor.edit)
+		if app then
+			app:close()
 		end
 	end,
 })

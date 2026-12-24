@@ -215,8 +215,23 @@ function tools.DuplicateItems(args)
 	return result
 end
 
-function tools.ReorderItems()
-	return { items = {} }
+-- Every list here has the order of things.items.
+function tools.ReorderItems(args)
+	things.moves = (things.moves or 0) + 1
+	local block = {}
+	for i, wanted in ipairs(args.items) do
+		local item, at = find(wanted.id)
+		block[i] = item
+		table.remove(things.items, at)
+	end
+	local anchor, at = args.position.before or args.position.after, args.position == "top" and 1 or #things.items + 1
+	if anchor then
+		at = select(2, find(anchor.id)) + (args.position.after and 1 or 0)
+	end
+	for i, item in ipairs(block) do
+		table.insert(things.items, at + i - 1, item)
+	end
+	return { items = block }
 end
 
 package.loaded["things.mcp"] = {
@@ -1001,6 +1016,107 @@ test("a change is saved, also when the list can't be read after it", function()
 	eq(app.snapshot.items[1].attributes.when, "evening")
 	press("cmd+z")
 	eq(get("a").when, TODAY)
+end)
+
+local function shown(app)
+	local ids = {}
+	for _, row in ipairs(app.rows) do
+		ids[#ids + 1] = row.item and row.item.id
+	end
+	return table.concat(ids)
+end
+
+local function stored()
+	local ids = {}
+	for _, item in ipairs(things.items) do
+		ids[#ids + 1] = in_list(item, "today") and item.id or nil
+	end
+	return table.concat(ids)
+end
+
+test("a held cmd+down moves at once and is saved once", function()
+	local app = open_block()
+	local sessions = things.sessions
+	for i = 1, 40 do
+		press("cmd+down")
+		eq(shown(app), ({ "bacd", "bcad", "bcda" })[math.min(i, 3)])
+	end
+	press("cmd+up")
+	eq(shown(app) .. stored(), "bcadabcd")
+	eq(app.state.cursor, "a")
+	eq(things.sessions, sessions)
+	wait(0.4)
+	eq(shown(app) .. stored(), "bcadbcad")
+	eq(things.sessions - sessions .. " " .. things.moves, "1 1")
+	press("cmd+z")
+	eq(shown(app) .. stored(), "abcdabcd", "one undo for the whole way")
+end)
+
+test("a move back to the start saves nothing", function()
+	local app = open_block()
+	press("cmd+down", "cmd+up")
+	wait(0.4)
+	eq(shown(app), "abcd")
+	eq(things.moves, nil)
+end)
+
+test("several to-dos move as one", function()
+	local app = open_block()
+	press("shift+down", "cmd+down")
+	eq(shown(app), "cabd")
+	wait(0.4)
+	eq(stored(), "cabd")
+end)
+
+test("cmd+z during a move takes back only the move", function()
+	local app = open_block()
+	press("cmd+e")
+	wait(2)
+	press("up", "cmd+up")
+	eq(shown(app), "bdca")
+	press("cmd+z")
+	eq(things.moves, nil)
+	eq(get("a").when, "evening")
+	eq(shown(app), "bcda")
+	press("cmd+z")
+	eq(get("a").when, TODAY)
+end)
+
+test("another key, a click and closing save a move first", function()
+	open_block()
+	press("cmd+down", "cmd+k")
+	eq(stored(), "bacd")
+	eq(get("a").completed, true)
+	local app = open_block()
+	press("cmd+down", "down")
+	eq(stored() .. app.state.cursor, "bacdc")
+	app = open_block()
+	press("cmd+down")
+	app:close()
+	eq(stored(), "bacd")
+end)
+
+test("a to-do that is added during a move keeps its place", function()
+	open_block()
+	press("cmd+down")
+	table.insert(things.items, 3, { type = "to-do", id = "x", attributes = { title = "x", when = TODAY } })
+	wait(0.4)
+	eq(stored(), "baxcd")
+end)
+
+test("a move that Things refuses goes back", function()
+	local app = open_block()
+	things.refuses = "ReorderItems"
+	press("cmd+down", "backspace")
+	eq(shown(app), "abcd")
+	eq(status(app), "refused")
+	eq(get("a").trashed, nil, "the key behind it does nothing")
+	things.refuses = nil
+	things.hangs = true
+	press("cmd+down")
+	eq(shown(app), "bacd")
+	wait(0.4)
+	eq(shown(app), "abcd")
 end)
 
 test("the full load waits for a box to close", function()
