@@ -88,7 +88,7 @@ local function draw(rows)
 		for _, tag in ipairs(row.tags or {}) do
 			add("#" .. tag)
 		end
-		add(row.star and icons.today)
+		add(row.star and icons[row.star])
 		if row.right then
 			add(
 				"|"
@@ -370,6 +370,18 @@ check(
 ]],
 	"Project"
 )
+rows = build(
+	snapshot(
+		{ type = "project", id = "garden" },
+		{ soil, seedlings, basil },
+		{ today = { [soil.id] = true, [seedlings.id] = true } }
+	)
+)
+assert(rows[4].star == "today" and rows[5].star == "evening" and rows[6].star == false, "Today and This Evening")
+rows = build(snapshot("today", { soil, seedlings }, { today = { [soil.id] = true, [seedlings.id] = true } }))
+for _, row in ipairs(rows) do
+	assert(not row.star, "Today itself has no stars")
+end
 project.logged, project.items =
 	nil, { todo("Repeats", { ["repeat"] = { unit = "day", every = 1 } }), todo("Now", { when = "anytime" }) }
 rows = build(project)

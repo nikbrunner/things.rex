@@ -61,7 +61,8 @@ eq(
 	"{todo}  Soil {notes}  1/4 #x|{deadline}  2 days left"
 )
 eq(item({ text = "Soil", tags = { "x" }, right = deadline }, 40, { compact = true }), "{todo}  Soil|{deadline}  2 d")
-eq(item({ text = "Soil", star = true, repeating = true }, 40), "{todo}  <{today}  >{repeating}  Soil|")
+eq(item({ text = "Soil", star = "today", repeating = true }, 40), "{todo}  <{today}  >{repeating}  Soil|")
+eq(item({ text = "Soil", star = "evening" }, 40), "{todo}  {evening}  Soil|")
 eq(
 	item({ text = "Soil", right = { text = "Garden" } }, 40, { compact = true }),
 	"{todo}  Soil|",

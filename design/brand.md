@@ -53,9 +53,9 @@ in their place.
 - Projects, filled by progress: `checkbox_blank_circle_outline`, `circle_slice_2`, `circle_slice_4`,
   `circle_slice_6`
 - Areas: `chevron_down` open, `chevron_right` folded
-- Before a title: `star` in Today, `repeat` repeating
+- Before a title: `star` in Today, `weather_night` in This Evening, `repeat` repeating
 - After a title: `text` has notes, `1/4` checklist progress, `#tag`
-- `flag` deadline, `weather_night` This Evening
+- `flag` deadline
 - In the boxes: `magnify` Continue Search, `plus` a new project, tag or reminder, `close` Clear,
   `check` a tag that is set
 - The checklist of an open to-do is quieter, with the Unicode signs `○` open, `✓` done and `×`
@@ -74,8 +74,8 @@ follows after two spaces, and an icon at the right edge has a space behind it.
   to-dos stay visible, dimmed, until Things logs them.
 - **Upcoming:** the next seven days one by one, empty ones included, then the later months. To-dos
   with a deadline appear on that day too. Calendar events are not available through the MCP.
-- **Anytime and Someday:** loose to-dos first, then grouped by project and area in sidebar order. In
-  Anytime, a to-do that is in Today carries the star.
+- **Anytime and Someday:** loose to-dos first, then grouped by project and area in sidebar order.
+- **Every list but Today:** a to-do that is in Today carries the star, one in This Evening the moon.
 - **Project:** title, notes, to-dos without a heading, then the headings. Scheduled to-dos sit at
   the end of their section with their date before the title. Logged ones are behind "Show 1 logged
   item" at the bottom.

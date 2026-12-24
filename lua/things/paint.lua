@@ -90,7 +90,7 @@ function M.item(row, line_width, opts)
 		room = room - width(text)
 	end
 	if row.star then
-		push(icons.today .. icons.gap, 11)
+		push(icons[row.star] .. icons.gap, row.star == "evening" and 13 or 11)
 	end
 	if row.repeating then
 		push(icons.repeating .. icons.gap, 6)

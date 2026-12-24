@@ -402,15 +402,9 @@ function M.build(snapshot, opts)
 
 	function lists.anytime()
 		push_grouped(snapshot.items)
-		for _, row in ipairs(rows) do
-			row.star = row.kind == "todo" and (snapshot.today or {})[row.item.id] or false
-		end
 	end
-
-	function lists.someday()
-		push_grouped(snapshot.items)
-	end
-	lists["all-projects"] = lists.someday
+	lists.someday = lists.anytime
+	lists["all-projects"] = lists.anytime
 
 	function lists.logbook()
 		local section
@@ -500,6 +494,13 @@ function M.build(snapshot, opts)
 		build()
 	else
 		push_all(snapshot.items)
+	end
+	if view ~= "today" then
+		for _, row in ipairs(rows) do
+			if row.kind == "todo" and (snapshot.today or {})[row.item.id] then
+				row.star = is_evening(row.item) and "evening" or "today"
+			end
+		end
 	end
 	if snapshot.more then
 		blank()
