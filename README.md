@@ -309,11 +309,7 @@ It never opens the Things database, and no AI is involved: the MCP server is onl
 
 ## Development
 
-The tests run on LuaJIT or Lua 5.1, with a fake Rex and a fake Things, so they never touch your to-dos:
-
-```sh
-for t in tests/*_test.lua; do luajit $t || break; done
-```
+`make check` runs the tests, StyLua and ShellCheck, the same as CI. The tests run on LuaJIT with a fake Rex and a fake Things, so they never touch your to-dos.
 
 `tests/install_test.sh` runs the installer in throwaway home folders. It needs a Mac with Things and Rex.
 
@@ -323,7 +319,7 @@ To work on the plugin in Rex, link `lua/things` from your checkout into `~/.conf
 rex do things demo=true
 ```
 
-The clips and screenshots above are recorded with it. `design/` has the drafts the block follows.
+The clips and screenshots above are recorded with it. `design/` has the drafts the block follows, and [`docs/releases.md`](docs/releases.md) says how a release is made.
 
 ## License
 
