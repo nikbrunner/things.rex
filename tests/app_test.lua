@@ -715,6 +715,19 @@ test("closing a to-do that can't be saved keeps trying", function()
 	eq(status(app), nil)
 end)
 
+test("the reason stays for as long as nothing loads", function()
+	local app = open_block()
+	things.hangs = true
+	wait(20)
+	for _ = 1, 60 do
+		wait(1)
+		eq(status(app), "Things did not answer")
+	end
+	things.hangs = false
+	wait(130)
+	eq(status(app), nil)
+end)
+
 test("discarding while Things hangs costs one more try", function()
 	local app = open_block()
 	press("cmd+n")

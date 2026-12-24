@@ -112,11 +112,14 @@ function App:say(message, is_error)
 	self.block:redraw()
 end
 
--- What the status line says in place of the keys. Text that is not saved stays there.
+-- What the status line says in place of the keys. Text that is not saved stays there, and so does
+-- the reason why nothing loads.
 function App:notice()
 	local editor = self.editor
-	if self.message or not (editor and editor.unsaved) then
+	if self.message then
 		return self.message
+	elseif not (editor and editor.unsaved) then
+		return self.failure and { text = self.failure, is_error = true }
 	end
 	local text = (editor.failed and "Not saved, esc discards it: " or "Not saved: ") .. editor.unsaved
 	return { text = text, is_error = true }
@@ -229,10 +232,11 @@ function App:load(polled)
 	end
 	if not snapshot then
 		self.next_poll = rex.time.monotonic() + self:pause()
+		self.failure = err
 		self:say(err, true)
 		return false
 	end
-	self.failures, self.next_poll = 0, 0
+	self.failure, self.failures, self.next_poll = nil, 0, 0
 	if self.block.options.session and not self.is_demo then
 		last_views[self.block.options.session] = view
 	end
