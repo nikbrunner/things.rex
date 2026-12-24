@@ -15,6 +15,22 @@ Two very new things sit underneath. Rex calls its Lua API for blocks experimenta
 
 things.rex is unofficial. It is not made by Cultured Code, who make Things, or by Superlogical, who make Rex.
 
+## What it can do
+
+![Today in the popup, with the lists on the left](docs/assets/readme/today.png)
+
+It shows your lists, projects, areas and headings, and you create, edit, schedule, tag, move, reorder and complete to-dos in them. With the mouse you can select a to-do, tick its box and scroll.
+
+| An open to-do                                                                                     | When                                                                  |
+| ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| ![An open to-do with notes, a checklist, a tag and a deadline](docs/assets/readme/open-to-do.png) | ![The When picker with a small calendar](docs/assets/readme/when.png) |
+
+| Quick Find                                                                                   | The narrow pane                                                 |
+| -------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| ![Quick Find with a project and a to-do that match "gar"](docs/assets/readme/quick-find.png) | ![Today in a pane 48 columns wide](docs/assets/readme/pane.png) |
+
+The to-dos in the pictures are invented. The colors come from your terminal theme.
+
 ## How the keys work
 
 Things and Rex use many of the same shortcuts: `⌘N`, `⌘K`, `⌘T`, `⌘D`, `⌘1` to `⌘6` and more, 28 in all. `setup()` binds each of them once and looks at the focus when you press it:
@@ -113,12 +129,12 @@ rex.bind("alt+cmd+t", "things")
 rex.bind("alt+shift+cmd+t", "things", { placement = "pane", width = 60 })
 ```
 
-| Option | What it takes |
-| --- | --- |
-| `popup.width`, `popup.height` | A fraction of the window, up to 1 |
-| `pane.side` | `"left"` or `"right"` |
-| `pane.width` | A number of columns, or a fraction below 1 of the pane it splits |
-| `keys` | `false` leaves every shared key alone |
+| Option                        | What it takes                                                    |
+| ----------------------------- | ---------------------------------------------------------------- |
+| `popup.width`, `popup.height` | A fraction of the window, up to 1                                |
+| `pane.side`                   | `"left"` or `"right"`                                            |
+| `pane.width`                  | A number of columns, or a fraction below 1 of the pane it splits |
+| `keys`                        | `false` leaves every shared key alone                            |
 
 The action `things` takes `placement` (`"popup"` or `"pane"`), `width`, `height` and `side`. They win over `setup()` for that key.
 
@@ -128,49 +144,33 @@ By default Rex for Mac has `⌥⌘T` on Reveal Toolbar, and `⌥⇧⌘T` is take
 
 `F1` shows this list inside things.rex.
 
-| Key | What it does |
-| --- | --- |
-| `⌘N`, `space` | New to-do, new to-do below the selected one |
-| `⌥⌘N`, `⇧⌘N` | New project, new heading |
-| `⇧⌘C` | Checklist |
-| `⌘D` | Duplicate |
-| `↩`, `⌘↩` | Open a to-do, close it |
-| `⌘K`, `⌥⌘K` | Complete (or tick a checklist item), cancel |
-| `⌫` | Delete |
-| `⌘Z`, `⇧⌘Z` | Undo, redo |
-| `⌘S` | When: type `fri`, `4 jan`, `tues 8am` or `17d` |
-| `⌘T`, `⌘E`, `⌘R`, `⌘O` | Today, This Evening, Anytime, Someday |
-| `⌃[`, `⌃]` | Start a day earlier or later, with `⇧` a week |
-| `⇧⌘D` | Deadline |
-| `⌃,`, `⌃.` | Deadline a day earlier or later, with `⇧` a week |
-| `⇧⌘T`, `⇧⌘M` | Tags, move to a list |
-| `⌘↑`, `⌘↓` | Move up or down, with `⌥` to the top or bottom |
-| any letter, `⌘F` | Quick Find |
-| `⌘1` to `⌘6` | Inbox, Today, Upcoming, Anytime, Someday, Logbook |
-| `⌘L` | Show the to-do in its list |
-| `⌘→`, `⌘←` | Into a project, and back |
-| `⌃⌥⌘↑`, `⌃⌥⌘↓` | The list above or below |
-| `⌘/` | Show or hide the lists |
-| `⇧⌘E` | Show or hide later items |
-| `↑`, `↓` | Move, with `⌥` to the first or last, with `⇧` select several |
-| `⌘A` | Select all |
-| `esc` | Close the box, the to-do or the popup |
-
-## What it can do
-
-![Today in the popup, with the lists on the left](docs/assets/readme/today.png)
-
-It shows your lists, projects, areas and headings, and you create, edit, schedule, tag, move, reorder and complete to-dos in them. With the mouse you can select a to-do, tick its box and scroll.
-
-| An open to-do | When |
-| --- | --- |
-| ![An open to-do with notes, a checklist, a tag and a deadline](docs/assets/readme/open-to-do.png) | ![The When picker with a small calendar](docs/assets/readme/when.png) |
-
-| Quick Find | The narrow pane |
-| --- | --- |
-| ![Quick Find with a project and a to-do that match "gar"](docs/assets/readme/quick-find.png) | ![Today in a pane 48 columns wide](docs/assets/readme/pane.png) |
-
-The to-dos in the pictures are invented. The colors come from your terminal theme.
+| Key                    | What it does                                                 |
+| ---------------------- | ------------------------------------------------------------ |
+| `⌘N`, `space`          | New to-do, new to-do below the selected one                  |
+| `⌥⌘N`, `⇧⌘N`           | New project, new heading                                     |
+| `⇧⌘C`                  | Checklist                                                    |
+| `⌘D`                   | Duplicate                                                    |
+| `↩`, `⌘↩`              | Open a to-do, close it                                       |
+| `⌘K`, `⌥⌘K`            | Complete (or tick a checklist item), cancel                  |
+| `⌫`                    | Delete                                                       |
+| `⌘Z`, `⇧⌘Z`            | Undo, redo                                                   |
+| `⌘S`                   | When: type `fri`, `4 jan`, `tues 8am` or `17d`               |
+| `⌘T`, `⌘E`, `⌘R`, `⌘O` | Today, This Evening, Anytime, Someday                        |
+| `⌃[`, `⌃]`             | Start a day earlier or later, with `⇧` a week                |
+| `⇧⌘D`                  | Deadline                                                     |
+| `⌃,`, `⌃.`             | Deadline a day earlier or later, with `⇧` a week             |
+| `⇧⌘T`, `⇧⌘M`           | Tags, move to a list                                         |
+| `⌘↑`, `⌘↓`             | Move up or down, with `⌥` to the top or bottom               |
+| any letter, `⌘F`       | Quick Find                                                   |
+| `⌘1` to `⌘6`           | Inbox, Today, Upcoming, Anytime, Someday, Logbook            |
+| `⌘L`                   | Show the to-do in its list                                   |
+| `⌘→`, `⌘←`             | Into a project, and back                                     |
+| `⌃⌥⌘↑`, `⌃⌥⌘↓`         | The list above or below                                      |
+| `⌘/`                   | Show or hide the lists                                       |
+| `⇧⌘E`                  | Show or hide later items                                     |
+| `↑`, `↓`               | Move, with `⌥` to the first or last, with `⇧` select several |
+| `⌘A`                   | Select all                                                   |
+| `esc`                  | Close the box, the to-do or the popup                        |
 
 ## Limits
 
