@@ -69,4 +69,20 @@ assert(type_key("cmd+x", "x") == nil)
 assert(type_key("ctrl+x", "\24") == nil)
 assert(type_key("f5", "\27") == nil)
 
+-- Every key with a modifier is one that things.rex takes back from the config, and the other way round.
+do
+	local shared, own = require("things.shortcuts").keys, {}
+	for name, context in pairs(keys) do
+		for key in pairs(type(context) == "table" and context or {}) do
+			if key:find("+", 1, true) then
+				own[key] = true
+				assert(shared[key], key .. " of " .. name .. " is missing in shortcuts.lua")
+			end
+		end
+	end
+	for key in pairs(shared) do
+		assert(own[key], key .. " in shortcuts.lua does nothing")
+	end
+end
+
 print("keys ok")

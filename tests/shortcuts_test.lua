@@ -8,19 +8,26 @@ local function note(...)
 	log[#log + 1] = table.concat({ ... }, " ")
 end
 
+local function bind(key, target, args)
+	local mode, plain = key:match("^(%w+)/(.+)$")
+	for _, binding in ipairs(bindings) do
+		local same = binding.key == (plain or key) and binding.mode == mode and binding.action == target
+		if same and args and binding.args and binding.args.key == args.key and args.key then
+			return
+		end
+	end
+	bindings[#bindings + 1] = {
+		key = plain or key,
+		mode = mode,
+		action = type(target) == "string" and target or nil,
+		fn = type(target) == "function" and target or nil,
+		args = args,
+	}
+end
+
 rex = {
 	bindings = function()
 		return { unpack(bindings) }
-	end,
-	bind = function(key, target, args)
-		local mode, plain = key:match("^(%w+)/(.+)$")
-		bindings[#bindings + 1] = {
-			key = plain or key,
-			mode = mode,
-			action = type(target) == "string" and target or nil,
-			fn = type(target) == "function" and target or nil,
-			args = args,
-		}
 	end,
 	unbind = function(gone)
 		for i, binding in ipairs(bindings) do
@@ -97,11 +104,11 @@ local function press(key)
 end
 
 local function setup(before, after)
-	bindings, actions = {}, {}
+	bindings, actions, rex.bind = {}, {}, bind
 	package.loaded["things.shortcuts"] = nil
 	local shortcuts = require("things.shortcuts")
 	before()
-	shortcuts.bind(FLAVOR)
+	shortcuts.bind(FLAVOR, "things")
 	if after then
 		after(shortcuts)
 	end
@@ -238,11 +245,46 @@ outside("cmd+[KeyK]", "sequence")
 setup(function()
 	rex.bind("cmd+t", "pane.zoom")
 end, function(shortcuts)
-	shortcuts.bind(FLAVOR)
+	shortcuts.bind(FLAVOR, "things")
 end)
 eq(#bindings, 35)
 outside("cmd+t", "queue pane.zoom ")
 outside("cmd+n", "queue session.new ")
 inside("cmd+n", "to block super key_n 110")
+
+-- A key that opens things.rex, bound before setup or after it
+local function launch()
+	rex.bind("cmd+t", "things", { n = 1 })
+	rex.bind("cmd+e", "things", { n = 2 })
+	rex.bind("cmd+[Digit1]", "things", { n = 3 })
+	rex.bind("alt+cmd+t", "things", { n = 4 })
+	rex.bind("resize/cmd+d", "things")
+end
+for _, order in ipairs({ { launch }, { function() end, launch } }) do
+	setup(order[1], order[2])
+	outside("cmd+t", "invoke things 1")
+	inside("cmd+t", "to block super key_t 116")
+	outside("cmd+e", "invoke things 2")
+	inside("cmd+e", "to block super key_e 101")
+	outside("cmd+[Digit1]", "invoke things 3")
+	inside("cmd+[Digit1]", "to block super digit_1 49")
+	inside("alt+cmd+t", "bound things")
+	outside("cmd+d", "queue pane.split.right ")
+end
+
+-- Keys of the block that Rex leaves free, bound by the user
+setup(function()
+	rex.bind("cmd+e", "pane.view_activity")
+	rex.bind("ctrl+[", "mine")
+	rex.bind("ctrl+shift+.", "mine")
+	rex.bind("ctrl+h", "mine")
+	rex.bind("cmd+s>a", "mine")
+end)
+outside("cmd+e", "queue pane.view_activity ")
+inside("cmd+e", "to block super key_e 101")
+inside("ctrl+[", "to block ctrl bracket_left 91")
+inside("ctrl+shift+.", "to block ctrl+shift period 46")
+inside("ctrl+h", "bound mine")
+inside("cmd+s", "sequence")
 
 print("shortcuts ok")

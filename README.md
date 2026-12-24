@@ -54,7 +54,7 @@ rex.bind("ctrl+t", "things", {
 })
 ```
 
-[Options](#options) explains the placement, the margin and the numbers. Bind the key after `setup()`.
+[Options](#options) explains the placement, the margin and the numbers.
 
 The popup opens on the project that has the name of your Rex session. For other names see [Which list opens](#which-list-opens). Click back into your terminal, and the popup stays open and shows what the agent changes within a few seconds. The same key brings the focus back to it, and closes it when it has the focus.
 
@@ -72,10 +72,12 @@ Things and Rex use many of the same shortcuts: `⌘N`, `⌘K`, `⌘T`, `⌘D`, `
 
 So nothing moves to a prefix or a second layer, and the keys in your other panes stay as they are.
 
+The same goes for every other shortcut of things.rex that you bound to something yourself, such as `⌘E`, and for the key that opens things.rex. If you open it with `⌘T`, then `⌘T` still means Today inside it, and `esc` closes the popup.
+
 The order in `init.lua` counts. `setup()` reads the bindings that are there when it runs:
 
 - Your own bindings come first, then `setup()`.
-- A binding after `setup()` takes its key everywhere, inside things.rex too.
+- A binding after `setup()` takes its key everywhere, inside things.rex too. Only a key that opens things.rex can come before or after.
 - `rex.unbind` for a shared key goes after `setup()` as well, and takes the key away in both places.
 - A shortcut you set in Rex under Settings → Shortcuts wins over `init.lua`, so things.rex never gets that key.
 
@@ -117,6 +119,7 @@ Add this to `~/.config/rex/init.lua`, after your own bindings, and reload the co
 
 ```lua
 require("things").setup()
+-- Any key works. One that Things uses too, such as cmd+t, keeps its meaning inside things.rex.
 rex.bind("alt+cmd+t", "things")
 ```
 

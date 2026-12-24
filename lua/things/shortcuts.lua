@@ -1,6 +1,7 @@
 -- The Things block has the shortcuts of Things for Mac, and Rex uses some of the same keys. Each
 -- one goes to the block while it has the focus, and does what it did before everywhere else:
--- what the config has bound to it so far, else what Rex does by default.
+-- what the config has bound to it so far, else what Rex does by default. So does every other key of
+-- the block that the config has bound, and a key that opens things.rex also when it is bound later.
 --
 -- What a key does is an action here, not a function, wherever it can be. A function could only
 -- reach the app through rex.client.perform, and the app refuses that until Remote Control is
@@ -38,10 +39,62 @@ local DEFAULTS = {
 	["alt+right"] = { "pane.send_key", { key = "alt+f" }, repeats = true },
 }
 
+-- The other keys of the block that have a modifier. Rex leaves them free, but a config may not.
+local FREE = {
+	"cmd+a",
+	"cmd+e",
+	"cmd+l",
+	"cmd+o",
+	"cmd+s",
+	"cmd+z",
+	"shift+cmd+e",
+	"shift+cmd+m",
+	"shift+cmd+z",
+	"alt+cmd+k",
+	"ctrl+alt+cmd+up",
+	"ctrl+alt+cmd+down",
+	"ctrl+a",
+	"ctrl+e",
+	"ctrl+[",
+	"ctrl+]",
+	"ctrl+,",
+	"ctrl+.",
+	"ctrl+shift+[",
+	"ctrl+shift+]",
+	"ctrl+shift+,",
+	"ctrl+shift+.",
+	"alt+up",
+	"alt+down",
+	"alt+backspace",
+	"shift+up",
+	"shift+down",
+	"shift+tab",
+	"shift+enter",
+	"shift+backspace",
+}
+
+M.keys = {}
+for key in pairs(DEFAULTS) do
+	M.keys[key] = true
+end
+for _, key in ipairs(FREE) do
+	M.keys[key] = true
+end
+
 -- Rex repeats an action for as long as its key is held only when the action says so.
 local ONCE, HELD = "things_key", "things_key_held"
 
-local PHYSICAL = { ["/"] = "slash", up = "arrow_up", down = "arrow_down", left = "arrow_left", right = "arrow_right" }
+local PHYSICAL = {
+	["/"] = "slash",
+	["["] = "bracket_left",
+	["]"] = "bracket_right",
+	[","] = "comma",
+	["."] = "period",
+	up = "arrow_up",
+	down = "arrow_down",
+	left = "arrow_left",
+	right = "arrow_right",
+}
 
 -- The modifiers, the key, and the name of its place on the keyboard.
 local function parts(key)
@@ -153,42 +206,73 @@ local function join(functions, flavor)
 	end
 end
 
-function M.bind(flavor)
-	define_actions(flavor)
-	local bindings = rex.bindings()
-	for key, default in pairs(DEFAULTS) do
-		local newest, starts_sequence, functions, spellings = nil, false, {}, { [key] = true }
-		-- Rex has its own tab shortcuts on the places of the digits, which are keys apart from these.
-		if key:find("%d$") then
-			spellings[by_place(key)] = true
+local function share(key, flavor)
+	local default = DEFAULTS[key]
+	local newest, starts_sequence, functions, spellings, own = nil, false, {}, { [key] = true }, {}
+	-- Rex has its own tab shortcuts on the places of the digits, which are keys apart from these.
+	if key:find("%d$") then
+		spellings[by_place(key)] = true
+	end
+	for _, binding in ipairs(rex.bindings()) do
+		local first, rest = binding.key:match("^([^>]+)(.*)$")
+		if not binding.mode and (first == key or first == by_place(key)) then
+			newest, starts_sequence = binding, rest ~= ""
+			spellings[first] = true
+			own[#own + 1] = (binding.action == ONCE or binding.action == HELD) and binding or nil
+			if binding.fn and not starts_sequence then
+				functions[#functions + 1] = binding
+			end
 		end
-		for _, binding in ipairs(bindings) do
-			local first, rest = binding.key:match("^([^>]+)(.*)$")
-			if not binding.mode and (first == key or first == by_place(key)) then
-				newest, starts_sequence = binding, rest ~= ""
-				spellings[first] = true
-				if binding.fn and not starts_sequence then
-					functions[#functions + 1] = binding
+	end
+
+	---@type string|function|nil
+	local target, args = ONCE, { key = key }
+	if not newest then
+		outside[key] = default
+		target = default and (default.repeats and HELD or ONCE)
+	elseif starts_sequence or newest.action == ONCE or newest.action == HELD then
+		-- A key starts a sequence or does something itself, never both, so it stays with the
+		-- sequence. And one that is set up already stays as it is.
+		target = nil
+	elseif newest.fn then
+		target, args = join(functions, flavor), nil
+	else
+		outside[key] = { newest.action, newest.args }
+	end
+	-- Rex ignores a binding that is there already, even when another one has come on top of it.
+	for _, binding in ipairs(target and own or {}) do
+		rex.unbind(binding)
+	end
+	for spelling in pairs(target and spellings or {}) do
+		rex.bind(spelling, target, args)
+	end
+end
+
+-- `launch` is the action that opens things.rex.
+function M.bind(flavor, launch)
+	define_actions(flavor)
+	for key in pairs(M.keys) do
+		share(key, flavor)
+	end
+	-- An action can't tell which key it runs from, and Rex lists bindings only while the config
+	-- loads. So a key that is bound to `launch` later is shared as soon as it is bound.
+	local bind = rex.bind
+	rex.bind = function(key, target, args)
+		if target ~= launch then
+			-- A tail call, so that Rex still names the line in the config that binds it.
+			return bind(key, target, args)
+		end
+		local result = bind(key, target, args)
+		local bindings = rex.bindings()
+		local newest = bindings[#bindings]
+		if newest and not newest.mode then
+			for shared in pairs(M.keys) do
+				if newest.key == shared or newest.key == by_place(shared) then
+					share(shared, flavor)
 				end
 			end
 		end
-
-		local target, args = ONCE, { key = key }
-		if not newest then
-			outside[key] = default
-			target = default.repeats and HELD or ONCE
-		elseif starts_sequence or newest.action == ONCE or newest.action == HELD then
-			-- A key starts a sequence or does something itself, never both, so it stays with the
-			-- sequence. And one that is set up already stays as it is.
-			target = nil
-		elseif newest.fn then
-			target, args = join(functions, flavor), nil
-		else
-			outside[key] = { newest.action, newest.args }
-		end
-		for spelling in pairs(target and spellings or {}) do
-			rex.bind(spelling, target, args)
-		end
+		return result
 	end
 end
 

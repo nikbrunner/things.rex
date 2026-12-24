@@ -30,7 +30,7 @@
 -- Rex and Things share some shortcuts. setup() hands them to the block while it has the focus, and
 -- everywhere else each one keeps what your config has bound to it before the call. So:
 --   - your own bindings come first, then setup()
---   - a binding after setup() takes its key over everywhere, in the block too
+--   - a binding after setup() takes its key over everywhere, in the block too, unless it opens Things
 --   - rex.unbind for a shared key goes after setup(), which cannot see an earlier one
 local shortcuts = require("things.shortcuts")
 
@@ -368,7 +368,7 @@ function M.setup(opts)
 	else
 		rex.plugin({ name = "nikbrunner.things", module = "things.block" })
 		if opts.keys ~= false then
-			shortcuts.bind(FLAVOR)
+			shortcuts.bind(FLAVOR, "things")
 		end
 	end
 
