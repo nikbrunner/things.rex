@@ -23,7 +23,7 @@ sequenceDiagram
 [release-please](https://github.com/googleapis/release-please) reads
 [Conventional Commits](https://www.conventionalcommits.org/) on `main` and keeps one release PR open
 that bumps [`.github/.release-please-manifest.json`](../.github/.release-please-manifest.json).
-Before `1.0.0`, a breaking change and `feat` bump the minor version, and `fix` the patch version. A
+Before `1.0.0`, a breaking change bumps the minor version, and `feat` and `fix` the patch version. A
 `Release-As: X.Y.Z` footer in a commit body forces the next version.
 
 ## Changelog
