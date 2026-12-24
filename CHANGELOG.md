@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.6.7](https://github.com/nikbrunner/things.rex/compare/v0.6.6...v0.6.7) (2026-12-24)
+
+### Highlights
+
+#### Share the list with your agent
+
+The new `things-rex` skill lets a coding agent work with the same to-dos you see in things.rex. It finds the Things project of your Rex session, adds to-dos and ticks off what is done. When there is no project with that name, it asks once whether to create one.
+
+```sh
+npx skills add nikbrunner/things.rex --skill things-rex
+```
+
+The agent also needs the [MCP server](https://culturedcode.com/things/support/articles/8842121/) of Things.
+
+To have an agent set up things.rex for you, paste the [setup prompt](https://github.com/nikbrunner/things.rex#with-your-agent) from the README.
+
+#### No project for a session
+
+`list_detection` takes `false` for a session. The popup then opens on the list you viewed last, and the agent doesn't ask for a project.
+
+```lua
+list_detection = { scratch = false }
+```
+
+### Features
+
+* add a skill for coding agents ([6350ef5](https://github.com/nikbrunner/things.rex/commit/6350ef5f4f4597cfac621539f53bea1196c8cfb8))
+
+
+### Documentation
+
+* add a setup prompt for coding agents ([55e662a](https://github.com/nikbrunner/things.rex/commit/55e662ac1e50a388b241c1cfbfe9eb09639fc027))
+
 ## [0.6.6](https://github.com/nikbrunner/things.rex/compare/v0.6.5...v0.6.6) (2026-12-24)
 
 ### Highlights
