@@ -34,6 +34,32 @@ It shows your lists, projects, areas and headings, and you create, edit, schedul
 
 The to-dos in the pictures are invented. The colors come from your terminal theme.
 
+## A floating list for your project
+
+Keep the to-dos of a project in the corner while you work on it with a coding agent. You tick them off in the popup, and an agent that uses the MCP server in Things reads and changes the same list.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/floating-list-dark.webp">
+  <img alt="A coding agent works in a terminal that fills the window. ⌃T opens things.rex in a small popup in the bottom right corner, and typing the project name goes to the project. Back in the terminal, the user asks the agent for one of the to-dos, and it shows as done in the popup. ⌃T focuses the popup again and ⌘K completes another one." src="docs/assets/readme/floating-list-light.webp">
+</picture>
+
+This binding opens it in the bottom right corner:
+
+```lua
+rex.bind("ctrl+t", "things", {
+	type = "popup",
+	placement = "bottom_right",
+	margin = { x = 11, y = 5 },
+	size = { width = 45, height = 30 },
+})
+```
+
+[Options](#options) explains the placement, the margin and the numbers. Bind the key after `setup()`.
+
+The popup opens on Today. Type the name of your project and press `↩` to go there. Then click back into your terminal: the popup stays open and shows what the agent changes within a few seconds. The same key brings the focus back to it, and closes it when it has the focus.
+
+The binding takes `⌃T` away from the programs in your panes. Claude Code shows its task list with it, so pick another key if you need that.
+
 ## How the keys work
 
 Things and Rex use many of the same shortcuts: `⌘N`, `⌘K`, `⌘T`, `⌘D`, `⌘1` to `⌘6` and more, 28 in all. `setup()` binds each of them once and looks at the focus when you press it:
