@@ -2,6 +2,52 @@
 
 ## 0.6.5 (2026-12-24)
 
+### Highlights
+
+The first release of things.rex: Things 3 for Mac inside Rex.
+
+#### Your to-dos in a popup or a pane
+
+Create, edit, schedule, tag, move and complete to-dos without leaving the terminal. An open to-do has its notes, checklist, tags and deadline, and Quick Find searches everything.
+
+<!-- prettier-ignore -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/nikbrunner/things.rex/media/v0.6.5-popup-dark.webp">
+  <img alt="things.rex opens in a popup over Neovim. A new to-do gets the title “Pick up the parcel” and moves to Monday, where Upcoming shows it. Another one moves down and is completed. Typing “soil” finds a to-do in another project, and esc closes the popup." src="https://raw.githubusercontent.com/nikbrunner/things.rex/media/v0.6.5-popup-light.webp">
+</picture>
+
+#### The shortcuts you know
+
+`⌘N` in things.rex makes a new to-do. In the pane next to it, `⌘N` still opens a new Rex session. Each shared shortcut goes to the pane that has the focus.
+
+#### A floating list for your project
+
+A narrow popup stays in the corner while you work. It opens on the Things project named like your Rex session, and every session keeps its own list.
+
+<!-- prettier-ignore -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/nikbrunner/things.rex/media/v0.6.5-floating-dark.webp">
+  <img alt="A long narrow list floats over Neovim in the session skycast. After a line of code is written, its to-do is ticked off. The session inkwell has a list of its own, which gets a new to-do. Back in skycast the list is still open with the ticked to-do, and so is the one in inkwell." src="https://raw.githubusercontent.com/nikbrunner/things.rex/media/v0.6.5-floating-light.webp">
+</picture>
+
+#### Install
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/nikbrunner/things.rex/main/install.sh | sh
+```
+
+You need Things 3.26, Rex for Mac 1.0.2-preview.1 and Rex server 1.1.0-preview.2, or newer.
+
+#### Upgrading from an earlier checkout
+
+`type` now says popup or pane, `placement` says where it opens, and the width and height moved into `size`.
+
+```diff
+-pane = { side = "left", width = 48 },
++pane = { placement = "left", size = { width = 48 } },
+-rex.bind("alt+shift+cmd+t", "things", { placement = "pane", width = 60 })
++rex.bind("alt+shift+cmd+t", "things", { type = "pane", size = { width = 60 } })
+```
 
 ### ⚠ BREAKING CHANGES
 
