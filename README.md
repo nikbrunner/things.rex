@@ -105,7 +105,7 @@ curl -fsSL https://raw.githubusercontent.com/nikbrunner/things.rex/main/install.
 
 Then choose Reload Config in Rex's command palette, or run `rex config reload`, and press `⌥⌘T`.
 
-The script puts a checkout into `~/.local/share/rex/things.rex`, links it into your Rex config folder and adds two lines to the end of `init.lua`. When `init.lua` is a symlink or already mentions things, it prints the lines and you add them yourself. Run it again to update.
+The script puts a checkout of the latest release into `~/.local/share/rex/things.rex`, links it into your Rex config folder and adds two lines to the end of `init.lua`. When `init.lua` is a symlink or already mentions things, it prints the lines and you add them yourself. Run it again to update.
 
 To remove what it added:
 
@@ -119,6 +119,8 @@ curl -fsSL https://raw.githubusercontent.com/nikbrunner/things.rex/main/install.
 git clone --single-branch https://github.com/nikbrunner/things.rex ~/.local/share/rex/things.rex
 ln -s ~/.local/share/rex/things.rex/lua/things ~/.config/rex/things
 ```
+
+This follows `main`. For a [release](https://github.com/nikbrunner/things.rex/releases), add `--branch` and its tag to `git clone`.
 
 Add this to `~/.config/rex/init.lua`, after your own bindings, and reload the config:
 

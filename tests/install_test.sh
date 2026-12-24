@@ -68,6 +68,32 @@ same "$CONFIG" "$ROOT/before"
 grep -q newer "$CHECKOUT/lua/things/init.lua" || stop "not updated"
 says "loads things already"
 
+CASE="the latest release"
+git -C "$ROOT/origin" tag v0.9.0
+echo "-- released" >>"$ROOT/origin/lua/things/init.lua"
+commit three
+git -C "$ROOT/origin" tag v0.10.0
+echo "-- unreleased" >>"$ROOT/origin/lua/things/init.lua"
+commit four
+released() {
+	says "things.rex v0.10.0"
+	grep -q -- "-- released" "$CHECKOUT/lua/things/init.lua" || stop "not the latest release"
+	! grep -q -- "-- unreleased" "$CHECKOUT/lua/things/init.lua" || stop "took main"
+	only_main
+}
+run 0
+released
+run 0
+released
+git -C "$CHECKOUT" -c user.name=test -c user.email=test@example.com commit --quiet --allow-empty -m mine
+run 1
+says "has commits of yours"
+run 0 --uninstall
+says "has changes of yours"
+git -C "$CHECKOUT" checkout --quiet v0.10.0
+run 0
+released
+
 CASE=uninstall
 run 0 --uninstall
 [ ! -e "$CONFIG" ] && [ ! -e "$CHECKOUT" ] && [ ! -L "$HOME_DIR/.config/rex/things" ] || stop "something is left"

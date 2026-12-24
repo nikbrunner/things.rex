@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installs things.rex or updates it:
+# Installs the latest release of things.rex or updates to it:
 #
 #   curl -fsSL https://raw.githubusercontent.com/nikbrunner/things.rex/main/install.sh | sh
 #
@@ -120,19 +120,30 @@ add_lines() {
 	fi
 }
 
+latest_release() {
+	git ls-remote --tags --refs --sort=-version:refname "$REPO" 'v*' | sed -n '1s|.*refs/tags/||p'
+}
+
 install() {
 	check_machine
 	check_places
-	if [ -d "$checkout" ]; then
+	version=$(latest_release)
+	if [ -d "$checkout" ] && [ -n "$version" ]; then
+		git -C "$checkout" fetch --quiet origin "refs/tags/$version:refs/tags/$version" || fail "$checkout could not be updated."
+		if [ -n "$(git -C "$checkout" log HEAD --not --remotes --tags --oneline)" ]; then
+			fail "$checkout has commits of yours, so it stays as it is."
+		fi
+		git -C "$checkout" checkout --quiet --detach "$version" || fail "$checkout could not be updated."
+	elif [ -d "$checkout" ]; then
 		git -C "$checkout" pull --quiet --ff-only origin main || fail "$checkout could not be updated."
 	else
 		mkdir -p "$(dirname "$checkout")"
 		# The branch media holds the pictures of the README, which nobody needs here.
-		git clone --quiet --single-branch "$REPO" "$checkout" || fail "$REPO could not be cloned."
+		git -c advice.detachedHead=false clone --quiet --single-branch --branch "${version:-main}" "$REPO" "$checkout" || fail "$REPO could not be cloned."
 	fi
 	mkdir -p "$folder"
 	is_our_link || ln -s "$target" "$link"
-	echo "things.rex $(git -C "$checkout" log -1 --format='%h from %cs') is in $checkout."
+	echo "things.rex ${version:-main}, $(git -C "$checkout" log -1 --format='%h from %cs') is in $checkout."
 	add_lines
 
 	if [ -e "$config" ] && ! "$rex" config check "$config" >"$tmp/check" 2>&1; then
@@ -156,7 +167,7 @@ uninstall() {
 		echo "Removed the installer's lines from $config."
 	fi
 	if is_our_checkout; then
-		if [ -z "$(git -C "$checkout" status --porcelain)" ] && [ -z "$(git -C "$checkout" log --branches --not --remotes --oneline)" ]; then
+		if [ -z "$(git -C "$checkout" status --porcelain)" ] && [ -z "$(git -C "$checkout" log HEAD --branches --not --remotes --tags --oneline)" ]; then
 			rm -rf "$checkout"
 			echo "Removed $checkout."
 		else
