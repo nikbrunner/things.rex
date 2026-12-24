@@ -63,6 +63,18 @@ It shows changes from elsewhere within a few seconds: from Things on your iPhone
 
 The binding takes `⌃T` away from the programs in your panes. Claude Code shows its task list with it, so pick another key if you need that.
 
+## Share the list with your agent
+
+The [`things-rex`](skills/things-rex/SKILL.md) skill lets a coding agent work with the same list. It finds the project of your Rex session, adds to-dos and ticks off what is done. When there is no project with that name, it asks once whether to create one.
+
+```sh
+npx skills add nikbrunner/things.rex --skill things-rex
+```
+
+The agent also needs the [MCP server](https://culturedcode.com/things/support/articles/8842121/) of Things.
+
+If you say no to a project, the agent adds the session name to `~/.local/state/things.rex/no-project`, one name per line, and uses the Inbox from then on. Delete the line, and it asks again. You can also decide up front with [`list_detection`](#which-list-opens): `{ scratch = false }` means no project for the session `scratch`, and `list_detection = false` means none for any.
+
 ## How the keys work
 
 Things and Rex use many of the same shortcuts: `⌘N`, `⌘K`, `⌘T`, `⌘D`, `⌘1` to `⌘6` and more, 28 in all. `setup()` binds each of them once and looks at the focus when you press it:
@@ -210,6 +222,9 @@ list_detection = false
 
 -- session names and their projects
 list_detection = { dots = "Dotfiles", ["web-shop"] = "Shop" }
+
+-- no project for the session scratch
+list_detection = { scratch = false }
 
 -- the same from a function, which gets the context of the Rex action and runs on every opening
 list_detection = function(ctx)

@@ -264,6 +264,7 @@ eq(project(true), label)
 eq(project(false), nil)
 eq(project({ shop = "Web shop" }), "Web shop")
 eq(project({ dots = "Dotfiles" }), label)
+eq(project({ shop = false }), nil)
 eq(
 	project(function(ctx)
 		return { shop = "from " .. ctx.block_id }

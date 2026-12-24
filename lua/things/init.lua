@@ -160,6 +160,9 @@ local function project_name(ctx, detection, session)
 		end
 	end
 	names = type(names) == "table" and names or {}
+	if names[session] == false then
+		return nil
+	end
 	return names[session] or session ~= "" and session or nil
 end
 
