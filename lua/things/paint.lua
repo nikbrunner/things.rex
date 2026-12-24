@@ -15,11 +15,15 @@ local MARGIN = 2
 -- Where a title needs the room, a box this narrow leaves out the project beside it.
 local NARROW = 60
 
+-- In a light theme 7 is too pale to read, and 0 is as dark as the text. So text in 7 becomes
+-- secondary, and the lines in 0 become pale.
+local FOREGROUND = { [0] = { light = 7, dark = 0 }, [7] = { light = 8, dark = 7 } }
+
 local styles = {}
 
 function M.span(text, fg, bold)
 	local key = (fg or 16) * 2 + (bold and 1 or 0)
-	styles[key] = styles[key] or style({ fg = fg, bold = bold or nil })
+	styles[key] = styles[key] or style({ fg = FOREGROUND[fg] or fg, bold = bold or nil })
 	return styles[key](text)
 end
 local span = M.span

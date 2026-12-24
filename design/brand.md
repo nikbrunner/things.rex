@@ -33,7 +33,9 @@ One row per area, the main view on the left and its other states to the right.
 Use the `--c0` to `--c15` variables, the 16 terminal colours of the Black Atom theme, with `--bg`
 and `--fg`. The block follows the active terminal theme, so a colour stands for a role:
 
-- `--c0`: selected row, open to-do and separators; in a light theme the row and the to-do take `--c15`
+- `--c0`: selected row, open to-do and separators; in a light theme the row and the to-do take `--c15`,
+  and separators take `--c7`
+- `--c7`: notes, areas and weekdays; in a light theme they take `--c8`, since `--c7` is too pale there
 - `--c8`: secondary text
 - `--c11`: Today, the cursor, the selection bar and matched letters
 - `--c13`: This Evening
