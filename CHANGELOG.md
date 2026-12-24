@@ -101,5 +101,3 @@ You need Things 3.26, Rex for Mac 1.0.2-preview.1 and Rex server 1.1.0-preview.2
 
 * move to-dos on screen first and save once ([e11ea22](https://github.com/nikbrunner/things.rex/commit/e11ea22496ea987d7b47e35d14e535692177d986))
 * read only the visible list after a change ([4108541](https://github.com/nikbrunner/things.rex/commit/41085413ecc39fad90af6a62693ea1f7c51fcd65))
-
-## Changelog

@@ -3,7 +3,6 @@
   "packages": {
     ".": {
       "release-type": "simple",
-      "initial-version": "0.6.5",
       "bump-minor-pre-major": true,
       "bump-patch-for-minor-pre-major": false,
       "include-component-in-tag": false,
