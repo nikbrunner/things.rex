@@ -115,6 +115,7 @@ curl -fsSL https://raw.githubusercontent.com/nikbrunner/things.rex/main/install.
 ### By hand
 
 ```sh
+mkdir -p ~/.config/rex
 git clone --single-branch https://github.com/nikbrunner/things.rex ~/.local/share/rex/things.rex
 ln -s ~/.local/share/rex/things.rex/lua/things ~/.config/rex/things
 ```
@@ -282,6 +283,18 @@ A small number is a fraction and a bigger one counts cells, which are columns or
 | `↑`, `↓`               | Move, with `⌥` to the first or last, with `⇧` select several |
 | `⌘A`                   | Select all                                                   |
 | `esc`                  | Close the box, the to-do or the popup                        |
+
+## Something broken?
+
+When things.rex shows no to-dos, the line at the bottom says why. If Things doesn't answer or refuses, look in Things → Settings → Advanced, where you allow AI apps to use it.
+
+To see whether the problem is in things.rex or between it and Things, open the demo. It has invented to-dos and never talks to Things:
+
+```sh
+rex do things demo=true
+```
+
+Then [report the bug](https://github.com/nikbrunner/things.rex/issues/new?template=bug.yml). The form asks for what I need to reproduce it.
 
 ## Limits
 

@@ -1,0 +1,52 @@
+name: Bug report
+description: Something in things.rex doesn't work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting! Issues are public, so please remove private to-dos and paths first.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: With the exact message, if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open things.rex with ⌥⌘T
+        2. Press …
+    validations:
+      required: true
+  - type: dropdown
+    id: demo
+    attributes:
+      label: Does it happen in the demo too?
+      description: Run `rex do things demo=true`. It opens invented to-dos and never talks to Things.
+      options: ["Yes", "No", "The demo doesn't open", "I can't try it there"]
+    validations:
+      required: true
+  - type: textarea
+    id: versions
+    attributes:
+      label: Versions
+      description: |
+        `rex version` prints the version of the Rex server. If you used the install script, `git -C ~/.local/share/rex/things.rex describe --tags` prints the one of things.rex.
+      value: |
+        things.rex:
+        Installed with (script, by hand, Amber, clutch.rex):
+        Rex for Mac:
+        Rex server:
+        Things:
+        macOS:
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: The smallest init.lua that shows it
+      description: Often that is only the setup() call and the key that opens things.rex.
+      render: lua
