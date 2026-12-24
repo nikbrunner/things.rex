@@ -1918,7 +1918,8 @@ function Store:open(item)
 	return edit, err
 end
 
-function Store:new_todo(view, after)
+-- `day` is the one that `after` is listed under in Upcoming.
+function Store:new_todo(view, after, day)
 	if self.edit then
 		local ok, err = self:close(self.edit)
 		if not ok then
@@ -1932,8 +1933,7 @@ function Store:new_todo(view, after)
 	elseif view == "anytime" or view == "someday" then
 		attributes.when = view
 	elseif view == "tomorrow" or view == "upcoming" then
-		local day = view == "upcoming" and after and self:is_later(after) and day_of(near.when)
-		attributes.when = day or dates.add(self.today(), 1)
+		attributes.when = view == "upcoming" and day or dates.add(self.today(), 1)
 	elseif type(view) == "table" and (view.type == "project" or view.type == "area") then
 		attributes["list-id"] = view.id
 	end

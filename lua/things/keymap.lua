@@ -6,7 +6,7 @@ M.columns = {
 		{
 			"Create",
 			{ "⌘N", "to-do" },
-			{ "space", "to-do below" },
+			{ "space", "to-do" },
 			{ "⇧⌘C", "checklist" },
 			{ "⌥⌘N", "project" },
 			{ "⇧⌘N", "heading" },

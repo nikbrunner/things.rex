@@ -242,7 +242,7 @@ A small number is a fraction and a bigger one counts cells, which are columns or
 
 | Key                    | What it does                                                 |
 | ---------------------- | ------------------------------------------------------------ |
-| `⌘N`, `space`          | New to-do, new to-do below the selected one                  |
+| `⌘N`, `space`          | New to-do below the selected one, in its section             |
 | `⌥⌘N`, `⇧⌘N`           | New project, new heading                                     |
 | `⇧⌘C`                  | Checklist                                                    |
 | `⌘D`                   | Duplicate                                                    |

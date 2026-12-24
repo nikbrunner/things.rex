@@ -1169,14 +1169,16 @@ function App:last_loose()
 	return last
 end
 
-function App:new_todo(below)
+-- A new to-do below the selected one, in its section. Without a selection, or from the sidebar, it
+-- goes below the last loose one.
+function App:new_todo()
 	if not self:leave() then
 		return
 	end
-	local row = below and self:row() or not below and self:last_loose()
+	local row = self.state.focus == "list" and self:row() or self:last_loose()
 	local after = row and row.item
 	local view = self.state.view
-	local edit, err = self.store:new_todo(view, after)
+	local edit, err = self.store:new_todo(view, after, row and row.day)
 	if not edit then
 		return self:say(err, true)
 	end

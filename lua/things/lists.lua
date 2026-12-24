@@ -365,6 +365,7 @@ function M.build(snapshot, opts)
 
 		local function push_entry(entry)
 			local row = push_item(entry.item)
+			row.day = entry.day
 			if entry.is_deadline then
 				row.right = { text = "deadline", short = "deadline", urgent = true, flag = true }
 			end

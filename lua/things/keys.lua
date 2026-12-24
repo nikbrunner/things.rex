@@ -62,7 +62,7 @@ end
 -- On the selection, the list in the sidebar or the open to-do.
 M.commands = {
 	["cmd+n"] = function(app)
-		app:new_todo(false)
+		app:new_todo()
 	end,
 	["shift+cmd+c"] = function(app)
 		app:checklist()
@@ -128,7 +128,7 @@ M.commands = {
 }
 
 local function new_below(app)
-	app:new_todo(true)
+	app:new_todo()
 end
 
 local function delete(app)

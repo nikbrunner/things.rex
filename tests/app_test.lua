@@ -125,6 +125,8 @@ local function in_list(item, list)
 		return when:find("^evening") or day and day <= TODAY
 	elseif list == "upcoming" then
 		return day and day > TODAY
+	elseif list == "deadlines" then
+		return a.deadline ~= nil
 	elseif list == "inbox" then
 		return when == "" and not a["list-id"]
 	end
@@ -1117,6 +1119,39 @@ test("a move that Things refuses goes back", function()
 	eq(shown(app), "bacd")
 	wait(0.4)
 	eq(shown(app), "abcd")
+end)
+
+test("cmd+n and space make a to-do in the section of the selected one", function()
+	local settings = tools.GetSettings
+	tools.GetSettings = function()
+		return { groupTodayByList = true }
+	end
+	local function made(view, cursor, key)
+		local app = open_block({
+			{ type = "project", id = "p", attributes = { title = "p" } },
+			{ type = "to-do", id = "f", attributes = { title = "f", when = TODAY, ["list-id"] = "p" } },
+			{ type = "to-do", id = "u", attributes = { title = "u", when = "2026-12-26" } },
+			{ type = "to-do", id = "s", attributes = { title = "s", when = "someday", ["list-id"] = "p" } },
+			{ type = "to-do", id = "l", attributes = { title = "l", when = "anytime", deadline = "2026-12-28" } },
+		})
+		press(view)
+		wait(1)
+		app:select(cursor)
+		press(key)
+		write("n")
+		press("esc")
+		local new = get("new1")
+		eq(new.title, "n")
+		return new.when .. " " .. (new["list-id"] or "-")
+	end
+	for _, key in ipairs({ "cmd+n", "space" }) do
+		eq(made("cmd+2", "f", key), TODAY .. " p")
+		eq(made("cmd+2", "a", key), TODAY .. " -")
+		eq(made("cmd+3", "u", key), "2026-12-26 -")
+		eq(made("cmd+3", "l", key), "2026-12-28 -", "the day of a deadline")
+		eq(made("cmd+5", "s", key), "someday p")
+	end
+	tools.GetSettings = settings
 end)
 
 test("the full load waits for a box to close", function()
