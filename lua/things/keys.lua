@@ -371,11 +371,18 @@ end
 function M.press(app, event)
 	local now, deletes = rex.time.monotonic(), event.key:find("backspace$") or event.key:find("delete$")
 	app.last_key, app.follow = now, true
+	-- A held key would go on with the to-do that got selected when the one before left the list.
+	local landed = app.landed
+	local held = landed and landed.key == event.key and now - landed.at < REPEAT_SECONDS
 	-- In a list a held key would delete one to-do after another.
-	if not deletes or app.overlay or app.editor or now - app.last_delete >= REPEAT_SECONDS then
+	if not held and (not deletes or app.overlay or app.editor or now - app.last_delete >= REPEAT_SECONDS) then
+		app.landed = nil
 		run_key(app, event)
 	end
 	local done = rex.time.monotonic()
+	if app.landed then
+		app.landed.key, app.landed.at = event.key, done
+	end
 	if deletes then
 		-- The repeats that waited for this one come right after it.
 		app.last_delete = done

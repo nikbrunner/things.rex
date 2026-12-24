@@ -629,6 +629,7 @@ end
 -- Runs a change and loads what it did. `note` says what the list itself doesn't show.
 function App:act(change, note)
 	local last = self.store.last
+	local below = self.state.focus == "list" and not self.editor and self:key_beside()
 	local result, err = self:peeking(change)
 	if self.editor then
 		self.editor:refresh()
@@ -641,6 +642,10 @@ function App:act(change, note)
 		self:say(note)
 	end
 	self:refresh()
+	if below and not self.state.cursor and not self.editor and rows.index(self.rows, below) then
+		self:select(below)
+		self.landed = {}
+	end
 	return result
 end
 
@@ -773,7 +778,7 @@ function App:delete()
 	})
 end
 
--- The to-do or project to select once the selected ones are deleted.
+-- The to-do or project to select once the selected ones have left the list.
 function App:key_beside()
 	local _, at = self:row()
 	for _, delta in ipairs({ 1, -1 }) do
