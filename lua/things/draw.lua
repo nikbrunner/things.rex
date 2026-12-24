@@ -48,57 +48,52 @@ local WHEN = {
 	Anytime = { icons.anytime, 6 },
 }
 
-local function place_name(app, attributes)
-	local index = app:index()
-	local view, heading = app.state.view, index.headings[attributes["heading-id"]]
-	local id = attributes["list-id"] or heading and heading.attributes["list-id"]
-	if heading and type(view) == "table" and view.id == id then
-		return heading.attributes.title
-	end
-	local place = index.projects[id] or index.areas[id]
-	return place and place.attributes.title or not (id or attributes.when) and "Inbox" or nil
-end
-
+-- As in Things: what is set on the left, and on the right an icon for each thing that isn't.
 local function attribute_lines(app, width)
 	local attributes, today = app.editor.edit.attributes, app.store.today()
-	local parts = {}
-	local function push(key, value, color, empty)
-		value = value and paint.cut(value, width - 7 - width_of(key))
-		parts[#parts + 1] = {
-			spans = { span(key, 12, true), " ", span(value or empty, value and color or 8) },
-			width = width_of(key) + 1 + width_of(value or empty),
-		}
+	local set, unset = {}, {}
+	local function push(value, color, icon)
+		if value then
+			value = paint.cut(value, width - 7)
+			set[#set + 1] = { span = span(value, color), cells = width_of(value) }
+		else
+			unset[#unset + 1] = icon
+		end
 	end
 	local when = dates.when_label(attributes.when, today)
 	local symbol = when and (WHEN[when:match("^(%D-) %d+:%d+$") or when] or { icons.date, 1 })
-	push("⌘S", when and symbol[1] .. icons.gap .. when, symbol and symbol[2], "when")
+	push(when and symbol[1] .. icons.gap .. when, symbol and symbol[2], icons.no_date)
 	local tags = attributes.tags or {}
-	push("⇧⌘T", tags[1] and icons.tag .. table.concat(tags, " " .. icons.tag), 6, "tags")
-	push(
-		"⇧⌘D",
-		attributes.deadline and icons.deadline .. icons.gap .. dates.long(attributes.deadline, today),
-		9,
-		"deadline"
-	)
-	local done, items = 0, app.editor:checklist()
-	for _, item in ipairs(items) do
-		done = done + (lists.is_done(item) and 1 or 0)
+	push(tags[1] and icons.tag .. table.concat(tags, " " .. icons.tag), 6, icons.no_tags)
+	if not app.editor:checklist()[1] then
+		unset[#unset + 1] = icons.no_checklist
 	end
-	push("⇧⌘C", items[1] and done .. "/" .. #items, 12, "checklist")
-	push("⇧⌘M", place_name(app, attributes), 12, "move")
+	local deadline = attributes.deadline
+	push(deadline and icons.deadline .. icons.gap .. dates.long(deadline, today), 9, icons.no_deadline)
 
-	local lines, left, used = {}, nil, 0
-	for _, part in ipairs(parts) do
-		if not left or used + 3 + part.width > width - 1 then
-			left, used = { span("▌", 11), "    " }, 5
-			lines[#lines + 1] = { left = left, selected = true }
-		else
-			left[#left + 1], used = "   ", used + 3
+	local lines, used = {}, nil
+	local function new_line()
+		used = 5
+		lines[#lines + 1] = { left = { span("▌", 11), "    " }, selected = true }
+	end
+	new_line()
+	for _, value in ipairs(set) do
+		if used > 5 and used + 3 + value.cells > width - 1 then
+			new_line()
+		elseif used > 5 then
+			table.insert(lines[#lines].left, "   ")
+			used = used + 3
 		end
-		for _, piece in ipairs(part.spans) do
-			left[#left + 1] = piece
+		table.insert(lines[#lines].left, value.span)
+		used = used + value.cells
+	end
+	if unset[1] then
+		-- An icon hangs over the cell after it, so the last one has an empty cell too.
+		local text = table.concat(unset, "   ") .. " "
+		if used + 3 + width_of(text) > width - 2 then
+			new_line()
 		end
-		used = used + part.width
+		lines[#lines].right, lines[#lines].right_width = { span(text, 8) }, width_of(text)
 	end
 	return lines
 end
@@ -120,6 +115,7 @@ local function card(app, width)
 		push(more, line, field)
 	end
 	local edge = { left = { span("▌", 11) }, selected = true }
+	lines[1] = edge
 
 	local attributes = editor.edit.attributes
 	local box = lists.is_done(editor.edit) and span(attributes.canceled and icons.canceled or icons.done, 8)
@@ -138,6 +134,7 @@ local function card(app, width)
 		lines[#lines + 1] = edge
 	end
 	push(attribute_lines(app, width), 0)
+	lines[#lines + 1] = edge
 	return lines, cursor
 end
 

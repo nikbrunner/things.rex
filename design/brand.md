@@ -100,8 +100,9 @@ follows after two spaces, and an icon at the right edge has a space behind it.
 - Notes are Markdown, several lines long. The syntax stays visible, as in Things.
 - In a checklist, `Return` adds the next item, `Cmd+K` ticks the one with the cursor and
   `Cmd+Delete` removes it. `Return` on an empty item ends the list.
-- The last line lists when, tags, deadline, checklist and move, each with its shortcut. In the
-  narrow pane it wraps.
+- The last line shows on the left what is set: when, tags and deadline. On the right it has a quiet
+  icon for each of when, tags, checklist and deadline that isn't, as in Things. Their shortcuts are
+  in the status line.
 - `Cmd+Return` and `Esc` close it. Edits are stored as they are typed, so nothing in the interface
   says "save".
 

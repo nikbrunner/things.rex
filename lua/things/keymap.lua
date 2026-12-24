@@ -104,10 +104,15 @@ function M.hints(app)
 	elseif editor and type(editor.field) == "table" then
 		return editor.typing and { { "↩", "next item" }, { "⌘K", "tick" }, NEXT_FIELD, CLOSE }
 			or { { "⌘K", "tick" }, { "⌘↑ ⌘↓", "reorder" }, NEXT_FIELD, CLOSE }
-	elseif editor and editor.field == "notes" and app.wide then
-		return { NEXT_FIELD, { "↩", "new line" }, { "⌘K", "done" }, CLOSE }
 	elseif editor then
-		return { NEXT_FIELD, { "⌘K", "done" }, CLOSE }
+		return {
+			CLOSE,
+			{ "⌘S", "when" },
+			{ "⇧⌘T", "tags" },
+			{ "⇧⌘C", "checklist" },
+			{ "⇧⌘D", "deadline" },
+			{ "⇧⌘M", "move" },
+		}
 	elseif app.state.focus == "sidebar" and not app:sidebar_visible() then
 		return { { "↩", "open" }, { "⌥⌘N", "project" }, { "⌘/", "to-dos" } }
 	elseif app.state.focus == "sidebar" then

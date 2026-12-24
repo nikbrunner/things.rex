@@ -25,6 +25,11 @@ local GLYPHS = {
 	repeating = { "repeat", 0xF0456 },
 	notes = { "text", 0xF09A8 },
 
+	no_date = { "calendar_month_outline", 0xF0E18 },
+	no_tags = { "tag_outline", 0xF04FC },
+	no_checklist = { "format_list_checks", 0xF0756 },
+	no_deadline = { "flag_outline", 0xF023D },
+
 	search = { "magnify", 0xF0349 },
 	add = { "plus", 0xF0415 },
 	clear = { "close", 0xF0156 },
