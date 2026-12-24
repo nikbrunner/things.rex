@@ -14,8 +14,8 @@ Press `⌘N` in things.rex and you get a new to-do. Press `⌘N` in the pane nex
   <img alt="things.rex opens in a popup over Neovim. A new to-do gets the title “Pick up the parcel” and moves to Monday, where Upcoming shows it. Another one moves down and is completed. Typing “soil” finds a to-do in another project, and esc closes the popup." src="https://raw.githubusercontent.com/nikbrunner/things.rex/media/popup-light.webp">
 </picture>
 
-> [!WARNING]
-> There is no released version yet, and until the first one the options can change with any update.
+> [!NOTE]
+> Until 1.0 the options can still change. The [changelog](CHANGELOG.md) says when, and what to change in your config.
 
 Two very new things sit underneath. Rex calls its Lua API for blocks experimental and hasn't documented it yet, and the MCP server in Things is a [public beta](https://culturedcode.com/things/support/articles/1100684/). An update to either can break this plugin.
 
