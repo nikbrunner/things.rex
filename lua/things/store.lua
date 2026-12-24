@@ -1512,15 +1512,23 @@ function Store:preview_area_deletion(area_id)
 	end)
 end
 
-function Store:delete_area(area_id)
+local function delete_for_good(self, item, label)
 	return self:write(function(call)
-		local result, err = call("DeleteItems", { items = { { type = "area", id = area_id } } })
+		local result, err = call("DeleteItems", { items = { item } })
 		if not result then
 			return nil, err
 		end
-		self:remember("Deleting an area can’t be undone")
+		self:remember(label)
 		return result.items
 	end)
+end
+
+function Store:delete_area(area_id)
+	return delete_for_good(self, { type = "area", id = area_id }, "Deleting an area can’t be undone")
+end
+
+function Store:delete_heading(heading)
+	return delete_for_good(self, ref(heading), "The heading is deleted, which can’t be undone")
 end
 
 -- Edit buffer

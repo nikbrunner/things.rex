@@ -135,7 +135,8 @@ follows after two spaces, and an icon at the right edge has a space behind it.
 - All reads and writes go through the Things MCP, never through the Things database.
 - Changes from the app or the phone show up without a key press. The block reloads when it gets the
   focus and every few seconds.
-- `Delete` moves to-dos and projects to the Trash. Projects and selections ask first. An area is
+- `Delete` moves to-dos and projects to the Trash. Projects and selections ask first. A heading is
+  deleted for good and its to-dos stay in the project, so it asks only when it has some. An area is
   deleted for good, so it asks and names what goes with it.
 - The MCP has no undo. The block remembers its last change and `Cmd+Z` reverses it.
 - Repeating to-dos are set up in the Things app. The block shows and completes them.

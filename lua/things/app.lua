@@ -736,6 +736,29 @@ function App:finish(status)
 	})
 end
 
+-- Its to-dos stay in the project, so a heading without any goes right away.
+function App:delete_heading(heading)
+	local count = 0
+	for _, item in ipairs(self.snapshot and self.snapshot.items or {}) do
+		count = count + (item.attributes["heading-id"] == heading.id and 1 or 0)
+	end
+	local function run()
+		self:act(function(store)
+			return store:delete_heading(heading)
+		end)
+	end
+	if count == 0 then
+		return run()
+	end
+	self.overlay = pickers.confirm(self, {
+		question = "Delete the heading “" .. (heading.attributes.title or "") .. "”?",
+		text = (count == 1 and "Its to-do stays" or "Its " .. count .. " to-dos stay")
+			.. " in the project. This cannot be undone.",
+		verb = "delete",
+		run = run,
+	})
+end
+
 function App:delete()
 	local row = self:row()
 	if self.state.focus == "sidebar" then
@@ -746,7 +769,7 @@ function App:delete()
 	elseif self.state.view == "trash" then
 		return self:say("This is already in the Trash")
 	elseif row and row.kind == "heading" then
-		return self:say("Delete a heading in Things, which asks about its to-dos", true)
+		return self:delete_heading(row.item)
 	end
 	local items = self:targets()
 	if not items[1] or self:refuses_repeating(items, "Delete") then

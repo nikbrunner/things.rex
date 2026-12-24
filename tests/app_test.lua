@@ -217,6 +217,17 @@ function tools.DuplicateItems(args)
 	return result
 end
 
+function tools.DeleteItems(args)
+	local item, at = find(args.items[1].id)
+	table.remove(things.items, at)
+	for _, child in ipairs(things.items) do
+		if child.attributes["heading-id"] == item.id then
+			child.attributes["heading-id"] = nil
+		end
+	end
+	return { items = { item } }
+end
+
 -- Every list here has the order of things.items.
 function tools.ReorderItems(args)
 	things.moves = (things.moves or 0) + 1
@@ -1180,6 +1191,37 @@ test("cmd+n and space make a to-do in the section of the selected one", function
 		eq(made("cmd+5", "s", key), "someday p")
 	end
 	tools.GetSettings = settings
+end)
+
+test("an empty heading is deleted at once, and one with to-dos asks", function()
+	local app = open_block({
+		{ type = "project", id = "p", attributes = { title = "p" } },
+		{ type = "to-do", id = "f", attributes = { title = "f", when = "anytime", ["list-id"] = "p" } },
+		{ type = "heading", id = "h", attributes = { title = "empty", ["list-id"] = "p" } },
+		{ type = "heading", id = "g", attributes = { title = "full", ["list-id"] = "p" } },
+		{
+			type = "to-do",
+			id = "i",
+			attributes = { title = "i", when = "anytime", ["list-id"] = "p", ["heading-id"] = "g" },
+		},
+	}, { project = "p" })
+	app:select("h")
+	press("backspace")
+	eq(app.overlay, nil)
+	eq(find("h"), nil)
+	eq(rows.index(app.rows, "h"), nil)
+	eq(status(app), "The heading is deleted, which can’t be undone")
+	wait(0.5)
+	app:select("g")
+	press("backspace")
+	eq(app.overlay.text, "Its to-do stays in the project. This cannot be undone.")
+	press("esc")
+	eq(find("g") ~= nil, true)
+	wait(0.5)
+	press("backspace", "enter")
+	eq(find("g"), nil)
+	eq(get("i")["list-id"], "p")
+	eq(rows.index(app.rows, "i") ~= nil, true)
 end)
 
 test("the full load waits for a box to close", function()

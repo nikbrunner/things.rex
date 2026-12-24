@@ -1203,6 +1203,17 @@ test["deleting an area is announced and final"] = function()
 	eq(err, "Deleting an area can’t be undone")
 end
 
+test["deleting a heading keeps its to-dos and is final"] = function()
+	local store, things = setup()
+	assert(store:delete_heading(item(things, "h")))
+	eq(things.find("h"), nil)
+	eq(item(things, "h1").attributes["list-id"], "garden")
+	eq(item(things, "h1").attributes["heading-id"], nil)
+	local undone, err = store:undo()
+	eq(undone, nil)
+	eq(err, "The heading is deleted, which can’t be undone")
+end
+
 test["a refused write changes nothing and keeps the previous undo"] = function()
 	local store, things = setup()
 	assert(store:complete({ item(things, "a") }))
