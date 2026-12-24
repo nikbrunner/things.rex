@@ -124,6 +124,24 @@ To remove what it added:
 curl -fsSL https://raw.githubusercontent.com/nikbrunner/things.rex/main/install.sh | sh -s -- --uninstall
 ```
 
+### With your agent
+
+Paste this into your coding agent:
+
+```text
+Set up things.rex for me. It shows Things 3 for Mac inside the Rex terminal multiplexer.
+
+Read https://raw.githubusercontent.com/nikbrunner/things.rex/main/README.md first. Change nothing before my yes in step 4.
+
+1. Check the versions of macOS, Things.app and Rex.app. If one is missing or too old, tell me and stop.
+2. Read install.sh and my init.lua. "rex config --help" says where it is. If I use Amber or clutch.rex, follow that README section instead of install.sh.
+3. Ask me which views I want: the popup, the pane, the floating list, or several of them. Suggest a key for each that is free in my init.lua and in the defaults: https://www.superlogical.com/rex/docs/reference/mac-actions.md
+4. Show me the lines for init.lua and tell me what install.sh does. After my yes, add the lines below my own bindings. Then run install.sh, which leaves them alone. If it fails, take them out again.
+5. Run "rex config check". If it finds no error, run "rex config reload".
+6. Tell me to press the keys and to choose Allow when Things asks. Say which apps that lets in. Ask me whether my to-dos show up.
+7. Offer me the things-rex skill, so you can work with my to-dos. It needs the MCP server of Things.
+```
+
 ### By hand
 
 ```sh
