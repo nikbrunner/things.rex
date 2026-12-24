@@ -108,7 +108,7 @@ local function setup(before, after)
 	package.loaded["things.shortcuts"] = nil
 	local shortcuts = require("things.shortcuts")
 	before()
-	shortcuts.bind(FLAVOR, "things")
+	shortcuts.bind({ [FLAVOR] = true }, "things")
 	if after then
 		after(shortcuts)
 	end
@@ -245,7 +245,7 @@ outside("cmd+[KeyK]", "sequence")
 setup(function()
 	rex.bind("cmd+t", "pane.zoom")
 end, function(shortcuts)
-	shortcuts.bind(FLAVOR, "things")
+	shortcuts.bind({ [FLAVOR] = true }, "things")
 end)
 eq(#bindings, 35)
 outside("cmd+t", "queue pane.zoom ")

@@ -167,6 +167,14 @@ tab.focused_block_id = "things"
 method, args = run(nil, "things")
 eq(method .. args.layer_id, "close_layerpopup")
 
+-- The demo opens beside the real popup and never takes it for its own
+method, args = run({ demo = true })
+eq(method .. args.layout.flavor, "new_layernikbrunner.things.demo")
+popup.blocks[1].flavor = "nikbrunner.things.demo"
+eq(run({ demo = true }, "things"), "close_layer")
+eq(select(2, run()).layout.flavor, FLAVOR)
+popup.blocks[1].flavor = FLAVOR
+
 -- A key with other options changes the open popup, with and without the focus
 local function press(size)
 	run({ size = { width = size } }, "things")

@@ -3,6 +3,7 @@
 -- viewed last. The rest is in memory and loads again when it is gone.
 local Editor = require("things.editor")
 local Store = require("things.store")
+local demo = require("things.demo")
 local lists = require("things.lists")
 local pickers = require("things.pickers")
 local rows = require("things.rows")
@@ -33,14 +34,15 @@ local last_views = {}
 local App = {}
 App.__index = App
 
-function App.of(block)
+-- `is_demo` gives the block invented to-dos in place of those in Things.
+function App.of(block, is_demo)
 	local app = block.cache.app
 	if app then
 		return app
 	end
 	local state = block.state
 	local is_new = not state.view
-	state.view = state.view or last_views[block.options.session] or "today"
+	state.view = state.view or not is_demo and last_views[block.options.session] or "today"
 	state.focus = state.focus or "list"
 	state.side = state.side or rows.view_key(state.view)
 	state.folded = state.folded or {}
@@ -48,7 +50,8 @@ function App.of(block)
 	app = setmetatable({
 		block = block,
 		state = state,
-		store = Store.new(),
+		is_demo = is_demo,
+		store = Store.new({ session = is_demo and demo.new() or nil }),
 		snapshots = {},
 		history = {},
 		rows = {},
@@ -230,7 +233,7 @@ function App:load(polled)
 		return false
 	end
 	self.failures, self.next_poll = 0, 0
-	if self.block.options.session then
+	if self.block.options.session and not self.is_demo then
 		last_views[self.block.options.session] = view
 	end
 	self.snapshot, self.base = snapshot, snapshot

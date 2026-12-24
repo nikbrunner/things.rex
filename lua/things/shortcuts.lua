@@ -125,11 +125,11 @@ local function event(key)
 	}
 end
 
-local function has_focus(ctx, flavor)
+local function has_focus(ctx, flavors)
 	local listed = rex.call("session.list_blocks", { session_id = ctx.session_id }) or {}
 	for _, block in ipairs(listed.blocks or {}) do
 		if block.block_id == ctx.block_id then
-			return block.flavor == flavor
+			return flavors[block.flavor] or false
 		end
 	end
 	return false
@@ -163,7 +163,7 @@ end
 
 local outside = {}
 
-local function define_actions(flavor)
+local function define_actions(flavors)
 	for name, repeats in pairs({ [ONCE] = false, [HELD] = true }) do
 		rex.action({
 			name = name,
@@ -173,7 +173,7 @@ local function define_actions(flavor)
 			repeats = repeats,
 			run = function(ctx, args)
 				local action = outside[args.key] or error("things: no shortcut " .. args.key, 0)
-				if has_focus(ctx, flavor) then
+				if has_focus(ctx, flavors) then
 					check(rex.call("block.event", {
 						session_id = ctx.session_id,
 						block_id = ctx.block_id,
@@ -189,12 +189,12 @@ end
 
 -- Rex asks every function on a key, the newest first, until one returns true. They all move into
 -- one, so that none of them runs while the block has the focus.
-local function join(functions, flavor)
+local function join(functions, flavors)
 	for _, binding in ipairs(functions) do
 		rex.unbind(binding)
 	end
 	return function(ctx, ev)
-		if has_focus(ctx, flavor) then
+		if has_focus(ctx, flavors) then
 			return false
 		end
 		for i = #functions, 1, -1 do
@@ -206,7 +206,7 @@ local function join(functions, flavor)
 	end
 end
 
-local function share(key, flavor)
+local function share(key, flavors)
 	local default = DEFAULTS[key]
 	local newest, starts_sequence, functions, spellings, own = nil, false, {}, { [key] = true }, {}
 	-- Rex has its own tab shortcuts on the places of the digits, which are keys apart from these.
@@ -235,7 +235,7 @@ local function share(key, flavor)
 		-- sequence. And one that is set up already stays as it is.
 		target = nil
 	elseif newest.fn then
-		target, args = join(functions, flavor), nil
+		target, args = join(functions, flavors), nil
 	else
 		outside[key] = { newest.action, newest.args }
 	end
@@ -248,11 +248,11 @@ local function share(key, flavor)
 	end
 end
 
--- `launch` is the action that opens things.rex.
-function M.bind(flavor, launch)
-	define_actions(flavor)
+-- `flavors` holds the block types that take the keys, and `launch` is the action that opens things.rex.
+function M.bind(flavors, launch)
+	define_actions(flavors)
 	for key in pairs(M.keys) do
-		share(key, flavor)
+		share(key, flavors)
 	end
 	-- An action can't tell which key it runs from, and Rex lists bindings only while the config
 	-- loads. So a key that is bound to `launch` later is shared as soon as it is bound.
@@ -268,7 +268,7 @@ function M.bind(flavor, launch)
 		if newest and not newest.mode then
 			for shared in pairs(M.keys) do
 				if newest.key == shared or newest.key == by_place(shared) then
-					share(shared, flavor)
+					share(shared, flavors)
 				end
 			end
 		end

@@ -36,7 +36,7 @@ local shortcuts = require("things.shortcuts")
 
 local M = {}
 
-local FLAVOR = "nikbrunner.things.app"
+local FLAVOR, DEMO = "nikbrunner.things.app", "nikbrunner.things.demo"
 local TERMINAL = "com.superlogical.terminal"
 local NEEDS_PLUGINS = "things: this Rex cannot run block plugins, update to Rex 1.1 or newer"
 
@@ -137,10 +137,10 @@ local function open_window()
 end
 
 -- `accepts` can turn a layer down by its id.
-local function find(window, kind, accepts)
+local function find(window, flavor, kind, accepts)
 	for _, layer in ipairs(window.layers or {}) do
 		for _, block in ipairs(layer.kind == kind and layer.blocks or {}) do
-			if block.flavor == FLAVOR and (not accepts or accepts(layer.layer_id)) then
+			if block.flavor == flavor and (not accepts or accepts(layer.layer_id)) then
 				return block.block_id, layer.layer_id, #layer.blocks
 			end
 		end
@@ -163,10 +163,10 @@ local function project_name(ctx, detection, session)
 	return names[session] or session ~= "" and session or nil
 end
 
-local function layout(ctx, mode, detection)
+local function layout(ctx, flavor, mode, detection)
 	local view = call("view", {})
 	return rex.layout.block({
-		flavor = FLAVOR,
+		flavor = flavor,
 		label = "Things",
 		options = {
 			mode = mode,
@@ -246,16 +246,16 @@ local function shape_of(options)
 	return table.concat({ options.placement, margin.x, margin.y, size.width, size.height }, " ")
 end
 
-function OPEN.popup(ctx, options, settings)
+function OPEN.popup(ctx, flavor, options, settings)
 	local window = open_window()
 	local shape = shape_of(options)
 	-- Where each set of options has a popup of its own, those of others don't count. One from before
 	-- a reload has no known shape and counts for all.
-	local block, layer = find(window, "floating", function(id)
+	local block, layer = find(window, flavor, "floating", function(id)
 		return settings.single or shapes[id] == shape
 	end)
 	if not block then
-		block, layer = find(window, "floating", function(id)
+		block, layer = find(window, flavor, "floating", function(id)
 			return not shapes[id]
 		end)
 	end
@@ -273,7 +273,7 @@ function OPEN.popup(ctx, options, settings)
 		local opened = call("new_layer", {
 			bounds = bounds_of(window, options),
 			focus = true,
-			layout = layout(ctx, "popup", settings.detection),
+			layout = layout(ctx, flavor, "popup", settings.detection),
 		})
 		shapes[opened.layer_id] = shape
 	end
@@ -294,9 +294,9 @@ local function anchor_for(window, block_id)
 	end
 end
 
-function OPEN.pane(ctx, options, settings)
+function OPEN.pane(ctx, flavor, options, settings)
 	local window = open_window()
-	local block = find(window, "tiled")
+	local block = find(window, flavor, "tiled")
 	if block then
 		call("focus_block", { block_id = block })
 		return window
@@ -313,15 +313,15 @@ function OPEN.pane(ctx, options, settings)
 		side = left and "before" or "after",
 		ratio = left and share or 1 - share,
 		focus = true,
-		layout = layout(ctx, "pane", settings.detection),
+		layout = layout(ctx, flavor, "pane", settings.detection),
 	})
 	return window
 end
 
 -- After a popup opened, closes the pane in the same tab, and the other way round. It runs last, so
 -- the focus has moved already.
-local function close_other(ctx, kind, window)
-	local block, layer, count = find(window, kind == "popup" and "tiled" or "floating")
+local function close_other(ctx, flavor, kind, window)
+	local block, layer, count = find(window, flavor, kind == "popup" and "tiled" or "floating")
 	if block and kind == "pane" then
 		call("close_layer", { layer_id = layer })
 		shapes[layer] = nil
@@ -368,7 +368,7 @@ function M.setup(opts)
 	else
 		rex.plugin({ name = "nikbrunner.things", module = "things.block" })
 		if opts.keys ~= false then
-			shortcuts.bind(FLAVOR, "things")
+			shortcuts.bind({ [FLAVOR] = true, [DEMO] = true }, "things")
 		end
 	end
 
@@ -386,6 +386,8 @@ function M.setup(opts)
 				placement = { type = "string" },
 				margin = { type = "object" },
 				size = { type = "object" },
+				-- Invented to-dos in place of yours: rex do things demo=true
+				demo = { type = "boolean" },
 			},
 		},
 		run = function(ctx, args)
@@ -400,11 +402,12 @@ function M.setup(opts)
 				error(('things: type must be "popup" or "pane", not %q'):format(kind), 0)
 			end
 			for name, value in pairs(args) do
-				given[name] = name ~= "type" and value or nil
+				given[name] = name ~= "type" and name ~= "demo" and value or nil
 			end
-			local window = OPEN[kind](ctx, merge(kind, RULES[kind], settings[kind], given), settings)
+			local flavor = args.demo and DEMO or FLAVOR
+			local window = OPEN[kind](ctx, flavor, merge(kind, RULES[kind], settings[kind], given), settings)
 			if window and settings.single == "all" then
-				close_other(ctx, kind, window)
+				close_other(ctx, flavor, kind, window)
 			end
 		end,
 	})
