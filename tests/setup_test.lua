@@ -311,8 +311,8 @@ fails('single must be "all", "popup" or false, not true', setup, { single = true
 -- A Rex without block plugins
 rex.plugin = nil
 setup()
-assert(warning:find("update to Rex 1.1", 1, true))
+assert(warning:find("update Rex for Mac to 1.0.2", 1, true))
 assert(not actions.things_key, "its keys stay as they are")
-fails("this Rex cannot run block plugins, update to Rex 1.1 or newer", run)
+fails("this Rex cannot run block plugins, update Rex for Mac to 1.0.2 or newer", run)
 
 print("setup ok")

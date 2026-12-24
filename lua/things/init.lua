@@ -38,7 +38,7 @@ local M = {}
 
 local FLAVOR, DEMO = "nikbrunner.things.app", "nikbrunner.things.demo"
 local TERMINAL = "com.superlogical.terminal"
-local NEEDS_PLUGINS = "things: this Rex cannot run block plugins, update to Rex 1.1 or newer"
+local NEEDS_PLUGINS = "things: this Rex cannot run block plugins, update Rex for Mac to 1.0.2 or newer"
 
 -- What the border, header and padding of a pane or popup take from its cells.
 -- shortcut: measured with one set of Rex settings, read it from Rex if it ever reports it.

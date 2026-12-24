@@ -201,7 +201,7 @@ mkdir "$ROOT/old"
 printf '#!/bin/sh\nexit 1\n' >"$ROOT/old/rex"
 chmod +x "$ROOT/old/rex"
 REX_DIR=$ROOT/old run 1
-says "Update it to Rex 1.1"
+says "Update Rex for Mac to 1.0.2"
 REX_DIR=$ROOT/none run 1
 says "Rex is not here"
 untouched

@@ -60,12 +60,12 @@ is_symlinked() {
 
 check_machine() {
 	[ "$(uname -s)" = Darwin ] || fail "Things runs on macOS only."
-	[ -x "$THINGS" ] || fail "Things 3 is missing, or too old to have $THINGS."
+	[ -x "$THINGS" ] || fail "Things 3 is missing or too old. things.rex needs Things for Mac 3.26 or newer."
 	git --version >/dev/null 2>&1 || fail "git is missing. xcode-select --install adds it."
 	find_rex
 	echo 'if not rex.plugin then error("no block plugins") end' >"$tmp/probe.lua"
 	"$rex" config check "$tmp/probe.lua" >/dev/null 2>&1 ||
-		fail "this Rex cannot run block plugins. Update it to Rex 1.1 or newer."
+		fail "this Rex cannot run block plugins. Update Rex for Mac to 1.0.2 or newer."
 }
 
 check_places() {
