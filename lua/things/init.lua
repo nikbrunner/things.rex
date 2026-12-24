@@ -17,6 +17,9 @@
 --   size       above 1 columns and rows. For a popup a number up to 1 is a fraction of the window,
 --              for a pane one below 1 a fraction of the pane it splits
 --   keys       false leaves every key alone, see shortcuts.lua
+--   single     how many stay open in a tab, for setup() only: "popup" (the default) is one popup and
+--              a pane beside it, "all" one popup or pane, false one popup for each set of options
+--              and a pane
 --
 -- list_detection says which project opens first, see README.md. It is for setup() only.
 --   true      the project named like the Rex session (the default)
@@ -133,11 +136,12 @@ local function open_window()
 	error("things: this session has no tab to open in", 0)
 end
 
-local function find(window, kind)
+-- `accepts` can turn a layer down by its id.
+local function find(window, kind, accepts)
 	for _, layer in ipairs(window.layers or {}) do
 		for _, block in ipairs(layer.kind == kind and layer.blocks or {}) do
-			if block.flavor == FLAVOR then
-				return block.block_id, layer.layer_id
+			if block.flavor == FLAVOR and (not accepts or accepts(layer.layer_id)) then
+				return block.block_id, layer.layer_id, #layer.blocks
 			end
 		end
 	end
@@ -231,22 +235,49 @@ local function bounds_of(window, options)
 	}
 end
 
+-- One function per type. Each returns the tab as it was before, or nil when it closed things.rex.
 local OPEN = {}
 
-function OPEN.popup(ctx, options, detection)
+-- The options each open popup has now, by layer. The bounds can't tell, since the user can move it.
+local shapes = {}
+
+local function shape_of(options)
+	local margin, size = options.margin, options.size
+	return table.concat({ options.placement, margin.x, margin.y, size.width, size.height }, " ")
+end
+
+function OPEN.popup(ctx, options, settings)
 	local window = open_window()
-	local block, layer = find(window, "floating")
-	if block and block == window.focused_block_id then
+	local shape = shape_of(options)
+	-- Where each set of options has a popup of its own, those of others don't count. One from before
+	-- a reload has no known shape and counts for all.
+	local block, layer = find(window, "floating", function(id)
+		return settings.single or shapes[id] == shape
+	end)
+	if not block then
+		block, layer = find(window, "floating", function(id)
+			return not shapes[id]
+		end)
+	end
+	if block and shapes[layer] and shapes[layer] ~= shape then
+		call("resize_layer", { layer_id = layer, bounds = bounds_of(window, options) })
+		call("set_layer_state", { layer_id = layer, state = "normal", focus = true })
+		shapes[layer] = shape
+	elseif block and block == window.focused_block_id then
 		call("close_layer", { layer_id = layer })
+		shapes[layer] = nil
+		return nil
 	elseif block then
 		call("set_layer_state", { layer_id = layer, state = "normal", focus = true })
 	else
-		call("new_layer", {
+		local opened = call("new_layer", {
 			bounds = bounds_of(window, options),
 			focus = true,
-			layout = layout(ctx, "popup", detection),
+			layout = layout(ctx, "popup", settings.detection),
 		})
+		shapes[opened.layer_id] = shape
 	end
+	return window
 end
 
 -- The pane to split: the one the action runs from, or the first when a popup has the focus.
@@ -263,12 +294,12 @@ local function anchor_for(window, block_id)
 	end
 end
 
-function OPEN.pane(ctx, options, detection)
+function OPEN.pane(ctx, options, settings)
 	local window = open_window()
 	local block = find(window, "tiled")
 	if block then
 		call("focus_block", { block_id = block })
-		return
+		return window
 	end
 	local anchor, share = anchor_for(window, ctx.block_id), options.size.width
 	if share > 1 then
@@ -282,8 +313,25 @@ function OPEN.pane(ctx, options, detection)
 		side = left and "before" or "after",
 		ratio = left and share or 1 - share,
 		focus = true,
-		layout = layout(ctx, "pane", detection),
+		layout = layout(ctx, "pane", settings.detection),
 	})
+	return window
+end
+
+-- After a popup opened, closes the pane in the same tab, and the other way round. It runs last, so
+-- the focus has moved already.
+local function close_other(ctx, kind, window)
+	local block, layer, count = find(window, kind == "popup" and "tiled" or "floating")
+	if block and kind == "pane" then
+		call("close_layer", { layer_id = layer })
+		shapes[layer] = nil
+	elseif block and count > 1 then
+		-- A tab closes with its last pane, so a lone one stays.
+		local _, err = rex.call("block.close", { session_id = ctx.session_id, block_id = block })
+		if err then
+			error("things: " .. tostring(err), 0)
+		end
+	end
 end
 
 function M.setup(opts)
@@ -292,6 +340,10 @@ function M.setup(opts)
 		if name == "keys" then
 			if type(value) ~= "boolean" then
 				error(("things: keys must be a boolean, not %s"):format(tostring(value)), 0)
+			end
+		elseif name == "single" then
+			if value ~= "all" and value ~= "popup" and value ~= false then
+				error(('things: single must be "all", "popup" or false, not %s'):format(tostring(value)), 0)
 			end
 		elseif name == "list_detection" then
 			if type(value) ~= "boolean" and type(value) ~= "table" and type(value) ~= "function" then
@@ -304,8 +356,9 @@ function M.setup(opts)
 			error(("things: setup has no option %q"):format(tostring(name)), 0)
 		end
 	end
-	local detection = opts.list_detection == nil or opts.list_detection
 	local settings = {}
+	settings.detection = opts.list_detection == nil or opts.list_detection
+	settings.single = opts.single == nil and "popup" or opts.single
 	for kind, defaults in pairs(DEFAULTS) do
 		settings[kind] = merge(kind, RULES[kind], defaults, opts[kind] or {})
 	end
@@ -339,7 +392,10 @@ function M.setup(opts)
 			for name, value in pairs(args) do
 				given[name] = name ~= "type" and value or nil
 			end
-			OPEN[kind](ctx, merge(kind, RULES[kind], settings[kind], given), detection)
+			local window = OPEN[kind](ctx, merge(kind, RULES[kind], settings[kind], given), settings)
+			if window and settings.single == "all" then
+				close_other(ctx, kind, window)
+			end
 		end,
 	})
 end

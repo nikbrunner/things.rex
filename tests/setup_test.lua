@@ -15,11 +15,19 @@ local function session(method)
 		elseif method == tab.refuses then
 			return nil, "refused"
 		end
-		return {}
+		return { layer_id = "popup" }
 	end
 end
 local methods = {}
-for _, method in ipairs({ "view", "close_layer", "set_layer_state", "new_layer", "focus_block", "new_split" }) do
+for _, method in ipairs({
+	"view",
+	"close_layer",
+	"set_layer_state",
+	"resize_layer",
+	"new_layer",
+	"focus_block",
+	"new_split",
+}) do
 	methods[method] = session(method)
 end
 local function plugin(entry)
@@ -28,6 +36,10 @@ end
 rex = {
 	plugin = plugin,
 	session = methods,
+	call = function(method, args)
+		calls[#calls + 1] = { method, args }
+		return {}
+	end,
 	bindings = function()
 		return {}
 	end,
@@ -155,6 +167,36 @@ tab.focused_block_id = "things"
 method, args = run(nil, "things")
 eq(method .. args.layer_id, "close_layerpopup")
 
+-- A key with other options changes the open popup, with and without the focus
+local function press(size)
+	run({ size = { width = size } }, "things")
+	local made = {}
+	for _, entry in ipairs(calls) do
+		made[#made + 1] = entry[1] ~= "view" and entry[1] or nil
+	end
+	return table.concat(made, " "), calls[#calls - 1][2].bounds
+end
+tab.layers = { tiled("a", "b") }
+eq(press(0.3), "new_layer")
+tab.layers = { tiled("a", "b"), popup }
+local made, bounds = press(0.7)
+eq(made, "resize_layer set_layer_state")
+near(bounds[3], 0.7)
+eq(press(0.7), "close_layer", "the same key again")
+tab.layers = { tiled("a", "b") }
+eq(press(0.3), "new_layer")
+tab.layers, tab.focused_block_id = { tiled("a", "b"), popup }, "a"
+eq(press(0.7), "resize_layer set_layer_state")
+eq(press(0.7), "set_layer_state")
+setup()
+eq(press(0.3), "resize_layer set_layer_state", "one popup, whatever its size")
+setup({ single = false })
+eq(press(0.7), "new_layer", "a popup of its own for each size")
+eq(press(0.7), "set_layer_state")
+tab.focused_block_id = "things"
+eq(press(0.7), "close_layer")
+setup()
+
 -- Pane: beside the focused pane, or the first one when the popup has the focus
 columns = 194
 method, args = run({ type = "pane" }, "things")
@@ -179,6 +221,25 @@ near(select(2, run({ type = "pane" })).ratio, 0.5)
 tab.layers = { tiled("a", "things") }
 method, args = run({ type = "pane" })
 eq(method .. args.block_id, "focus_blockthings")
+
+-- A popup closes the pane of its tab, unless that is the last one or single allows both
+tab.focused_block_id = "a"
+setup({ single = "all" })
+method, args = run()
+eq(method .. args.session_id .. args.block_id, "block.closesthings")
+eq(calls[#calls - 1][1], "new_layer", "the popup comes first")
+tab.layers = { tiled("things") }
+eq(run(), "new_layer")
+tab.layers = { tiled("a", "b"), popup }
+eq(run({ type = "pane" }), "close_layer", "the popup makes room")
+eq(calls[#calls - 1][1], "new_split")
+for _, options in ipairs({ {}, { single = "popup" }, { single = false } }) do
+	setup(options)
+	tab.layers = { tiled("a", "things") }
+	eq(run(), "new_layer")
+	tab.layers = { tiled("a", "b"), popup }
+	eq(run({ type = "pane" }), "new_split")
+end
 
 -- The project a block opens with
 tab = { window_id = "w2", focused_block_id = "a", layers = { tiled("a") } }
@@ -237,6 +298,7 @@ fails('pane.size has no option "height"', setup, { pane = { size = { height = 1 
 fails('setup has no option "popups"', setup, { popups = {} })
 fails("pane must be a table, not 48", setup, { pane = 48 })
 fails("keys must be a boolean, not no", setup, { keys = "no" })
+fails('single must be "all", "popup" or false, not true', setup, { single = true })
 
 -- A Rex without block plugins
 rex.plugin = nil

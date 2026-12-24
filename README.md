@@ -174,8 +174,9 @@ rex.bind("alt+shift+cmd+t", "things", { type = "pane", size = { width = 60 } })
 | `pane.size.width`   | Columns, or a fraction of the pane it splits                                      | `48`       |
 | `keys`              | `false` leaves every shared key alone                                             | `true`     |
 | `list_detection`    | `true`, `false`, a table or a function, see [Which list opens](#which-list-opens) | `true`     |
+| `single`            | `"all"`, `"popup"` or `false`, see [One or several](#one-or-several)              | `"popup"`  |
 
-A key takes `type` (`"popup"`, the default, or `"pane"`) and the options of that type: `placement`, `size` and, for a popup, `margin`. They win over `setup()` for that key, and what you leave out comes from there.
+A key takes `type` (`"popup"`, the default, or `"pane"`) and the options of that type: `placement`, `size` and, for a popup, `margin`. They win over `setup()` for that key, and what you leave out comes from there. `single` says what happens when a popup or a pane is already open, see [One or several](#one-or-several).
 
 By default Rex for Mac has `⌥⌘T` on Reveal Toolbar, and `⌥⇧⌘T` is taken as well, for the pane header. Pick other keys if you use those.
 
@@ -201,6 +202,20 @@ end
 ```
 
 A session that isn't in the table still looks for a project of its own name.
+
+### One or several
+
+`single` in `setup()` says how much of things.rex can be open in one tab:
+
+| `single`  | Open at the same time                                                                                    |
+| --------- | -------------------------------------------------------------------------------------------------------- |
+| `"popup"` | One popup, and a pane beside it. This is the default                                                     |
+| `"all"`   | One popup or one pane. A popup key closes the pane, and a pane key the popup                             |
+| `false`   | A pane and several popups, one for each combination of placement, margin and size that you have keys for |
+
+With `"popup"` and `"all"`, a key with another placement, margin or size changes the popup that is open and keeps the list you are in. Pressing the key of the popup that has the focus closes it.
+
+It only counts for the tab you are in. Other tabs and sessions keep what they have open.
 
 ### Placement and margin
 
