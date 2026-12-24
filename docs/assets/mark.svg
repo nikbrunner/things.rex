@@ -1,6 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
   <title id="title">things.rex</title>
-  <rect width="256" height="256" fill="#241711"/>
-  <path fill="#eac5b1" fill-rule="evenodd" d="M80 16H240V160H144V176H176V192H144V224H160V240H112V208H80V224H96V240H48V208H32V192H16V128H32V144H48V160H80ZM112 48V128H208V48Z"/>
-  <path fill="#ce903a" fill-rule="evenodd" d="M160 64H192V112H160Z"/>
+  <defs>
+    <linearGradient id="rex" x1="16" y1="240" x2="240" y2="16" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#80ccff"/>
+      <stop offset=".3" stop-color="#b97cfe"/>
+      <stop offset=".6" stop-color="#eb6a98"/>
+      <stop offset=".82" stop-color="#fe7a2c"/>
+      <stop offset="1" stop-color="#ffc52e"/>
+    </linearGradient>
+  </defs>
+  <!-- The white reaches under the frame, so no gap shows at small sizes. -->
+  <path fill="#fff" d="M104 40H216V136H104Z"/>
+  <path fill="url(#rex)" fill-rule="evenodd" d="M80 16H240V160H144V176H176V192H144V224H160V240H112V208H80V224H96V240H48V208H32V192H16V128H32V144H48V160H80ZM112 48V128H208V48Z"/>
+  <path fill="#2c7bef" d="M160 64H192V112H160Z"/>
 </svg>

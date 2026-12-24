@@ -5,7 +5,7 @@
 
 # things.rex
 
-[Things 3](https://culturedcode.com/things/) for Mac inside [Rex](https://www.superlogical.com/rex), as a popup or a narrow pane. Short arms, real shortcuts.
+[Things 3](https://culturedcode.com/things/) for Mac inside [Rex](https://www.superlogical.com/rex), as a popup or a narrow pane.
 
 Press `⌘N` in things.rex and you get a new to-do. Press `⌘N` in the pane next to it and Rex opens a new session, as it always does. The shortcuts are the ones from Things, and each goes to the pane that has the focus.
 
