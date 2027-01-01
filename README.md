@@ -295,7 +295,7 @@ A small number is a fraction and a bigger one counts cells, which are columns or
 | `⌥⌘N`, `⇧⌘N`           | New project, new heading                                     |
 | `⇧⌘C`                  | Checklist                                                    |
 | `⌘C`                   | Copy the selected or open to-do as Markdown                  |
-| `⌥⌘C`                  | Copy a link to the to-do in Things                           |
+| `⌥⌘C`                  | Copy a Markdown link to the to-do in Things                  |
 | `⌘D`                   | Duplicate                                                    |
 | `↩`, `⌘↩`              | Open a to-do, close it                                       |
 | `⌘K`, `⌥⌘K`            | Complete (or tick a checklist item), cancel                  |

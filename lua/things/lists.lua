@@ -33,6 +33,7 @@ local function title(item)
 	local text = item.attributes.title
 	return text and text ~= "" and text or UNTITLED[item.type] or ""
 end
+M.title = title
 
 function M.is_done(item)
 	return item.attributes.completed or item.attributes.canceled or false

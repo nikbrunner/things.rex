@@ -65,7 +65,7 @@ M.columns = {
 		{
 			"Only here",
 			{ "⌘C", "copy as Markdown" },
-			{ "⌥⌘C", "copy Things link" },
+			{ "⌥⌘C", "copy Markdown link" },
 			{ "F1", "these keys" },
 			{ "esc", "close the popup" },
 			own = true,

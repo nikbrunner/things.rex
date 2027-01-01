@@ -672,7 +672,8 @@ function App:copy(as_link)
 		if not item.id then
 			return self:say("Things hasn’t saved this to-do yet", true)
 		end
-		text = "things:///show?id=" .. item.id
+		local label = lists.title(item):gsub("[\\%[%]]", "\\%0")
+		text = "[" .. label .. "](things:///show?id=" .. item.id .. ")"
 	else
 		if not self.editor then
 			local err
