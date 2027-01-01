@@ -55,10 +55,13 @@ local app = {
 }
 local function type_key(key, text)
 	typed = nil
-	keys.press(app, { key = key, text = text })
+	local consumed = keys.press(app, { key = key, text = text })
+	assert(consumed == (typed ~= nil), key)
 	return typed
 end
 assert(type_key("ü", "ü") == "ü")
+assert(type_key("?", "?") == "?")
+assert(type_key("shift+/", "?") == "?")
 assert(type_key("shift+a", "A") == "A")
 assert(type_key("alt+l", "@") == "@", "a letter that needs alt")
 assert(type_key("space") == " ")
@@ -68,21 +71,5 @@ assert(keys.editor["shift+backspace"] and keys.box["shift+backspace"])
 assert(type_key("cmd+x", "x") == nil)
 assert(type_key("ctrl+x", "\24") == nil)
 assert(type_key("f5", "\27") == nil)
-
--- Every key with a modifier is one that things.rex takes back from the config, and the other way round.
-do
-	local shared, own = require("things.shortcuts").keys, {}
-	for name, context in pairs(keys) do
-		for key in pairs(type(context) == "table" and context or {}) do
-			if key:find("+", 1, true) then
-				own[key] = true
-				assert(shared[key], key .. " of " .. name .. " is missing in shortcuts.lua")
-			end
-		end
-	end
-	for key in pairs(shared) do
-		assert(own[key], key .. " in shortcuts.lua does nothing")
-	end
-end
 
 print("keys ok")

@@ -77,34 +77,24 @@ If you say no to a project, the agent adds the session name to `~/.local/state/t
 
 ## How the keys work
 
-things.rex and Rex share 29 shortcuts, including `⌘C`, `⌘N`, `⌘K`, `⌘T`, `⌘D` and `⌘1` to `⌘6`. `setup()` binds each of them once and looks at the focus when you press it:
-
-- With the focus in things.rex, the key goes to things.rex.
-- Everywhere else it does what your Rex config bound to it, or what Rex does by default.
+While the things.rex popup or pane has focus, Rex gives its shortcuts priority over global bindings, even those you set after `setup()`. Everywhere else, your own bindings and the Rex defaults apply.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/nikbrunner/things.rex/media/pane-dark.webp">
   <img alt="things.rex in a pane beside a shell. A to-do is completed, a new one is added, and ⌘F opens Quick Find. Then the shell gets the focus, and there ⌘F opens the search bar of Rex." src="https://raw.githubusercontent.com/nikbrunner/things.rex/media/pane-light.webp">
 </picture>
 
-So nothing moves to a prefix or a second layer, and the keys in your other panes stay as they are.
+If you open things.rex with `⌘T`, then `⌘T` still means Today inside it. Press `esc` to close the popup.
 
-The same goes for every other shortcut of things.rex that you bound to something yourself, such as `⌘E`, and for the key that opens things.rex. If you open it with `⌘T`, then `⌘T` still means Today inside it, and `esc` closes the popup.
+Put your key sequences before `setup()` in `init.lua`. That keeps their first key free inside things.rex too.
 
-The order in `init.lua` counts. `setup()` reads the bindings that are there when it runs:
-
-- Your own bindings come first, then `setup()`.
-- A binding after `setup()` takes its key everywhere, inside things.rex too. Only a key that opens things.rex can come before or after.
-- `rex.unbind` for a shared key goes after `setup()` as well, and takes the key away in both places.
-- A shortcut you set in Rex under Settings → Shortcuts wins over `init.lua`, so things.rex never gets that key.
-
-`rex keymap` lists the shared keys as `things_key` and `things_key_held`. To leave all of them alone, set `keys = false`.
+Run `rex keymap` and look for `nikbrunner.things` in the `BLOCK TYPE` column. To skip these bindings, set `keys = false`.
 
 ## Requirements
 
 - A Mac. Things for Mac 3.26 needs [macOS 13.3](https://culturedcode.com/things/support/articles/1100684/) or newer.
 - Things for Mac 3.26 or newer. That version brought the [MCP server](https://culturedcode.com/things/support/articles/8842121/) things.rex talks to. The server is off by default. When something first uses it, Things asks whether an AI app may use it, and here that is things.rex. Choose Allow. This opens your to-dos to every AI app on this Mac that uses the local server, and you can change it later in Things → Settings → Advanced.
-- Rex for Mac 1.0.2 or newer. It comes with Rex server 1.1.0-preview.2, the first with blocks written in Lua. `rex version` prints the version of your server.
+- Rex for Mac 1.0.2 or newer with Rex server 1.1.0-preview.5 or newer. Run `rex server status` to check the running server. The server bundled with Rex for Mac 1.0.2 is too old.
 
 ## Install
 
@@ -133,7 +123,7 @@ Set up things.rex for me. It shows Things 3 for Mac inside the Rex terminal mult
 
 Read https://raw.githubusercontent.com/nikbrunner/things.rex/main/README.md first. Change nothing before my yes in step 4.
 
-1. Check the versions of macOS, Things.app and Rex.app. If one is missing or too old, tell me and stop.
+1. Check the versions of macOS, Things.app and Rex.app. Check the server with `rex server status`. If anything is missing or too old, tell me and stop.
 2. Read install.sh and my init.lua. "rex config --help" says where it is. If I use Amber or clutch.rex, follow that README section instead of install.sh.
 3. Ask me which views I want: the popup, the pane, the floating list, or several of them. Suggest a key for each that is free in my init.lua and in the defaults: https://www.superlogical.com/rex/docs/reference/mac-actions.md
 4. Show me the lines for init.lua and tell me what install.sh does. After my yes, add the lines below my own bindings. Then run install.sh, which leaves them alone. If it fails, take them out again.
@@ -287,7 +277,7 @@ A small number is a fraction and a bigger one counts cells, which are columns or
 
 ## Keys
 
-`F1` shows this list inside things.rex.
+Press `?` in a list or the sidebar to see the shortcuts. `F1` also opens help. In a text field, `?` types a question mark. To start a search with one, press `⌘F` then `?`.
 
 | Key                    | What it does                                                 |
 | ---------------------- | ------------------------------------------------------------ |
@@ -340,10 +330,8 @@ Then [report the bug](https://github.com/nikbrunner/things.rex/issues/new?templa
 - Calendar events don't show up.
 - If Things refuses to save a text and you then close things.rex, that text is lost.
 - You can't select text in the open to-do.
-- Some keys, `⇧⌘Z` among them, I have only tested with simulated key presses.
+- I've tested shortcuts that Things and Rex share with simulated key presses only.
 - In a light theme the selected row has color 15 as its background. Where that is the background color of the theme too, only the bar on the left and the bold title mark it.
-- An action from your config that asks something in the command palette can't show its question when it runs from a shared key.
-- Your own action on a shared key runs once per press and doesn't repeat while you hold the key.
 
 ## How it works
 

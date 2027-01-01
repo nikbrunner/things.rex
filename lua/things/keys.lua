@@ -1,10 +1,13 @@
 -- What each key does, one table per context. A key looks in the box that is open, or else
 -- in the open to-do or the list, then in the shared commands. What is left and has a text
 -- is typed: into the box or the to-do, or it starts Quick Find.
-local pickers = require("things.pickers")
-local quickfind = require("things.quickfind")
 
--- Longer than a key takes to start repeating. Rex sends a repeat like any other press.
+-- setup reads the key tables without Rex's drawing API. Load the boxes only in the block.
+local function quickfind(app, text)
+	require("things.quickfind")(app, text)
+end
+
+-- Longer than a key takes to start repeating.
 local REPEAT_SECONDS = 0.4
 local SLOW_SECONDS = 1
 
@@ -22,7 +25,7 @@ local function open(picker)
 	return function(app)
 		local items = app:targets()
 		if items[1] then
-			app.overlay = picker(app, items)
+			app.overlay = require("things.pickers")[picker](app, items)
 		end
 	end
 end
@@ -91,10 +94,10 @@ M.commands = {
 	["alt+cmd+k"] = function(app)
 		app:finish("cancel")
 	end,
-	["cmd+s"] = open(pickers.when),
-	["shift+cmd+d"] = open(pickers.deadline),
-	["shift+cmd+t"] = open(pickers.tags),
-	["shift+cmd+m"] = open(pickers.move),
+	["cmd+s"] = open("when"),
+	["shift+cmd+d"] = open("deadline"),
+	["shift+cmd+t"] = open("tags"),
+	["shift+cmd+m"] = open("move"),
 	["cmd+t"] = when("today", "When: Today"),
 	["cmd+e"] = when("evening", "When: This Evening"),
 	["cmd+r"] = when("anytime", "When: Anytime"),
@@ -148,6 +151,7 @@ local function reorder(position)
 end
 
 M.list = {
+	["?"] = toggle_help,
 	up = function(app)
 		app:move(-1)
 	end,
@@ -189,6 +193,7 @@ local function enter_list(app)
 end
 
 M.sidebar = {
+	["?"] = toggle_help,
 	up = function(app)
 		app:walk(-1)
 	end,
@@ -313,6 +318,18 @@ M.help = {
 	esc = close_box,
 }
 
+-- Both the raw key handler and the bound methods need the same repeat policy.
+local REPEATS = { up = true, down = true, left = true, right = true, backspace = true }
+M.modified = {}
+for _, context in ipairs({ M.everywhere, M.commands, M.list, M.sidebar, M.editor, M.box }) do
+	for key in pairs(context) do
+		local name = key:match("%+([^+]+)$")
+		if name then
+			M.modified[key] = REPEATS[name] == true
+		end
+	end
+end
+
 local MOVES = { ["cmd+up"] = true, ["cmd+down"] = true }
 local WALKS = { up = true, down = true, ["ctrl+alt+cmd+up"] = true, ["ctrl+alt+cmd+down"] = true }
 
@@ -320,6 +337,8 @@ local function typed(event)
 	local text = event.text
 	if event.key == "space" or event.key == "shift+space" then
 		return " "
+	elseif event.key == "?" then
+		return "?"
 	end
 	local command = event.key:find("cmd+", 1, true) or event.key:find("ctrl+", 1, true)
 	return text and text ~= "" and not command and not text:find("%c") and text or nil
@@ -328,20 +347,27 @@ end
 local function type_text(app, text, pasted)
 	local overlay, editor = app.overlay, app.editor
 	if overlay then
-		if overlay.insert and overlay.kind ~= "confirm" then
-			overlay[pasted and "paste" or "insert"](overlay, text)
+		if not overlay.insert or overlay.kind == "confirm" then
+			return false
 		end
+		overlay[pasted and "paste" or "insert"](overlay, text)
 	elseif editor then
 		editor[pasted and "paste" or "insert"](editor, text)
 	elseif not pasted and text:find("%S") then
 		quickfind(app, text)
+	else
+		return false
 	end
+	return true
 end
 
-local UNSHIFTED = { ["{"] = "[", ["}"] = "]", ["<"] = ",", [">"] = "." }
+M.shifted = { ["["] = "{", ["]"] = "}", [","] = "<", ["."] = ">" }
+local UNSHIFTED = {}
+for plain, shifted in pairs(M.shifted) do
+	UNSHIFTED[shifted] = plain
+end
 
--- Rex 1.1.0-preview.4 names the character that shift gives, as in cmd+D, and earlier ones the key,
--- as in shift+cmd+d. The tables here have the second form.
+-- Rex can send cmd+D for the shift+cmd+d in the tables.
 local function with_shift(key)
 	local mods, char = key:match("^(.*%+)(.)$")
 	local plain = mods and (UNSHIFTED[char] or char:match("%u") and char:lower())
@@ -352,56 +378,59 @@ local function with_shift(key)
 	return (mods == "ctrl+" and "ctrl+shift+" or "shift+" .. mods) .. plain
 end
 
-local function run_key(app, event)
-	local name = with_shift(event.key)
+local function run_key(app, name, text)
 	if app.moving and not MOVES[name] then
 		if name == "cmd+z" then
-			return app:cancel_move()
+			app:cancel_move()
+			return true
 		elseif not app:finish_move() then
-			return
+			return true
 		end
 	end
+	local run
 	if app.overlay then
-		local kind = app.overlay.kind
-		local run = (M[kind] or M.box)[name]
-		if run then
-			return run(app)
-		elseif M.everywhere[name] then
+		run = (M[app.overlay.kind] or M.box)[name]
+		if not run and M.everywhere[name] then
 			if name ~= "f1" then
 				app.overlay = nil
 			end
-			return M.everywhere[name](app)
+			run = M.everywhere[name]
 		end
 	else
 		local context = app.editor and "editor" or app.state.focus
 		if context ~= "sidebar" or not WALKS[name] then
 			app:settle()
 		end
-		local run = M[context][name] or M.commands[name] or M.everywhere[name]
-		if run then
-			return run(app)
-		end
+		run = M[context][name] or M.commands[name] or M.everywhere[name]
 	end
-	local text = typed(event)
-	if text then
-		type_text(app, text)
+	if run then
+		run(app)
+		return true
 	end
+	return text ~= nil and type_text(app, text)
 end
 
 function M.press(app, event)
-	local now, deletes = rex.time.monotonic(), event.key:find("backspace$") or event.key:find("delete$")
+	local text = typed(event)
+	local name = text == "?" and "?" or with_shift(event.key)
+	if event.held and M.modified[name] == false then
+		return true
+	end
+	local now = rex.time.monotonic()
 	app.last_key, app.follow = now, true
-	-- A held key would go on with the to-do that got selected when the one before left the list.
+	-- A held key must not act on the next to-do after the one before left the list.
 	local landed = app.landed
-	local held = landed and landed.key == event.key and now - landed.at < REPEAT_SECONDS
-	-- In a list a held key would delete one to-do after another.
-	if not held and (not deletes or app.overlay or app.editor or now - app.last_delete >= REPEAT_SECONDS) then
+	local held = landed and landed.key == name and (event.held or now - landed.at < REPEAT_SECONDS)
+	local deletes = name == "backspace" or name == "delete" or M.modified[name] and name:find("backspace$")
+	local in_list = not app.overlay and not app.editor
+	local consumed = true
+	if not held and not (deletes and in_list and (event.held or now - app.last_delete < REPEAT_SECONDS)) then
 		app.landed = nil
-		run_key(app, event)
+		consumed = run_key(app, name, text)
 	end
 	local done = rex.time.monotonic()
 	if app.landed then
-		app.landed.key, app.landed.at = event.key, done
+		app.landed.key, app.landed.at = name, done
 	end
 	if deletes then
 		-- The repeats that waited for this one come right after it.
@@ -412,6 +441,8 @@ function M.press(app, event)
 		app.editor.failed = done
 	end
 	app:keep()
+	-- A shortcut can be inactive here. Returning false lets Rex try it again through its method.
+	return consumed or M.modified[name] ~= nil
 end
 
 function M.paste(app, text)

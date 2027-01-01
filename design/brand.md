@@ -87,11 +87,13 @@ follows after two spaces, and an icon at the right edge has a space behind it.
 
 - The keys are the
   [shortcuts of Things for Mac](https://culturedcode.com/things/support/articles/2785159/).
-  `frames/keys.html` shows the key map. The block adds `F1` for help and `Esc` to close the popup.
+  `frames/keys.html` shows the key map. `F1` opens help, as does `?` in a list or the sidebar.
+  `Esc` closes the popup.
   `Cmd+C` copies a to-do as Markdown and `Option+Cmd+C` copies its Things link.
 - There are no modes. In a list, letters start Quick Find; in an open to-do, letters are text.
 - Where Rex uses the same key, the block gets it while it has the focus. Everywhere else the key
-  does what the user's config or Rex itself has on it. `lua/things/shortcuts.lua` holds these keys.
+  does what the user's config or Rex itself has on it. `lua/things/keys.lua` defines the shortcuts
+  for each context. `lua/things/shortcuts.lua` binds them in Rex.
 - `Ctrl+H/J/K/L` stay free, since many people move between panes with them.
 - The status line at the bottom shows the next useful keys.
 

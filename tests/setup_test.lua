@@ -1,7 +1,7 @@
 package.path = "lua/?.lua;lua/?/init.lua;" .. package.path
 
 local FLAVOR = "nikbrunner.things.app"
-local actions, plugins, calls, tab, columns, rows, warning, label
+local actions, plugins, bindings, calls, tab, columns, rows, warning, label
 local function session(method)
 	return function(args)
 		calls[#calls + 1] = { method, args }
@@ -43,7 +43,9 @@ rex = {
 	bindings = function()
 		return {}
 	end,
-	bind = function() end,
+	bind = function(key, action)
+		bindings[key] = action
+	end,
 	action = function(action)
 		actions[action.name] = action
 	end,
@@ -71,7 +73,7 @@ local function eq(got, want, what)
 	end
 end
 local function setup(opts)
-	actions, plugins, warning = {}, {}, nil
+	actions, plugins, bindings, warning = {}, {}, {}, nil
 	things.setup(opts)
 end
 -- Runs the action and returns the last call it makes.
@@ -102,9 +104,9 @@ setup()
 eq(#plugins, 1)
 eq(plugins[1].name, "nikbrunner.things")
 eq(plugins[1].module, "things.block")
-assert(actions.things and actions.things_key and actions.things_key_held)
+assert(actions.things and bindings["cmd+n"])
 setup({ keys = false })
-assert(actions.things and not actions.things_key, "keys = false leaves the keys alone")
+assert(actions.things and not next(bindings), "keys = false leaves the keys alone")
 
 -- Popup: open, hide with the focus, bring back without it
 tab = { window_id = "w2", focused_block_id = "a", layers = { tiled("a", "b") } }
@@ -312,8 +314,8 @@ fails('single must be "all", "popup" or false, not true', setup, { single = true
 -- A Rex without block plugins
 rex.plugin = nil
 setup()
-assert(warning:find("update Rex for Mac to 1.0.2", 1, true))
-assert(not actions.things_key, "its keys stay as they are")
-fails("this Rex cannot run block plugins, update Rex for Mac to 1.0.2 or newer", run)
+assert(warning:find("update Rex server to 1.1.0-preview.5", 1, true))
+assert(not next(bindings), "its keys stay as they are")
+fails("update Rex server to 1.1.0-preview.5 or newer", run)
 
 print("setup ok")

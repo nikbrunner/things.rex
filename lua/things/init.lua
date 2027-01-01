@@ -27,18 +27,13 @@
 --   a table   project names by session name, or a function(ctx) that returns one. Sessions that
 --             are not in it look for a project of their own name
 --
--- Rex and Things share some shortcuts. setup() hands them to the block while it has the focus, and
--- everywhere else each one keeps what your config has bound to it before the call. So:
---   - your own bindings come first, then setup()
---   - a binding after setup() takes its key over everywhere, in the block too, unless it opens Things
---   - rex.unbind for a shared key goes after setup(), which cannot see an earlier one
-local shortcuts = require("things.shortcuts")
+-- Rex gives the focused block its shortcuts. Put sequences before setup() to keep their prefixes free.
 
 local M = {}
 
 local FLAVOR, DEMO = "nikbrunner.things.app", "nikbrunner.things.demo"
 local TERMINAL = "com.superlogical.terminal"
-local NEEDS_PLUGINS = "things: this Rex cannot run block plugins, update Rex for Mac to 1.0.2 or newer"
+local NEEDS_PLUGINS = "things: update Rex server to 1.1.0-preview.5 or newer"
 
 -- What the border, header and padding of a pane or popup take from its cells.
 -- shortcut: measured with one set of Rex settings, read it from Rex if it ever reports it.
@@ -371,7 +366,7 @@ function M.setup(opts)
 	else
 		rex.plugin({ name = "nikbrunner.things", module = "things.block" })
 		if opts.keys ~= false then
-			shortcuts.bind({ [FLAVOR] = true, [DEMO] = true }, "things")
+			require("things.shortcuts").bind()
 		end
 	end
 

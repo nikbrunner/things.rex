@@ -63,9 +63,24 @@ check_machine() {
 	[ -x "$THINGS" ] || fail "Things 3 is missing or too old. things.rex needs Things for Mac 3.26 or newer."
 	git --version >/dev/null 2>&1 || fail "git is missing. xcode-select --install adds it."
 	find_rex
-	echo 'if not rex.plugin then error("no block plugins") end' >"$tmp/probe.lua"
-	"$rex" config check "$tmp/probe.lua" >/dev/null 2>&1 ||
-		fail "this Rex cannot run block plugins. Update Rex for Mac to 1.0.2 or newer."
+}
+
+check_rex() {
+	# The installer on main can still pick a release that only needs block plugins.
+	case "$version" in
+	v0.6.[567])
+		echo 'if not rex.plugin then error("no block plugins") end' >"$tmp/probe.lua"
+		"$rex" config check "$tmp/probe.lua" >/dev/null 2>&1 ||
+			fail "this Rex cannot run block plugins. Update Rex for Mac to 1.0.2 or newer."
+		;;
+	*)
+		"$rex" version --json >"$tmp/version.json" &&
+			revision=$(plutil -extract api_revision raw -expect integer "$tmp/version.json") &&
+			[ "$revision" -ge 77 ] ||
+			fail "Update the local Rex CLI to 1.1.0-preview.5 or newer. The Rex server needs that version too."
+		echo "Before you reload, run 'rex server status' to check that the server runs 1.1.0-preview.5 or newer."
+		;;
+	esac
 }
 
 check_places() {
@@ -126,8 +141,9 @@ latest_release() {
 
 install() {
 	check_machine
-	check_places
 	version=$(latest_release)
+	check_rex
+	check_places
 	if [ -d "$checkout" ] && [ -n "$version" ]; then
 		git -C "$checkout" fetch --quiet origin "refs/tags/$version:refs/tags/$version" || fail "$checkout could not be updated."
 		if [ -n "$(git -C "$checkout" log HEAD --not --remotes --tags --oneline)" ]; then

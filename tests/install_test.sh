@@ -196,10 +196,31 @@ SCRIPT=$ROOT/without-things.sh run 1
 says "Things 3 is missing"
 untouched
 
-CASE="a Rex without block plugins, and none"
+CASE="Rex preview.4 has block plugins but is too old"
 mkdir "$ROOT/old"
-printf '#!/bin/sh\nexit 1\n' >"$ROOT/old/rex"
+cat >"$ROOT/old/rex" <<'EOF'
+#!/bin/sh
+case "$*" in
+'version --json') echo '{"rex_version":"1.1.0-preview.4","api_revision":69}' ;;
+'config check '*) exit 0 ;;
+*) exit 1 ;;
+esac
+EOF
 chmod +x "$ROOT/old/rex"
+REX_DIR=$ROOT/old run 1
+says "1.1.0-preview.5 or newer"
+untouched
+[ ! -e "$CONFIG" ] || stop "wrote init.lua"
+
+CASE="Rex preview.4 can still install v0.6.7"
+git -C "$ROOT/origin" tag -d v0.9.0 v0.10.0 >/dev/null
+git -C "$ROOT/origin" tag v0.6.7
+REX_DIR=$ROOT/old run 0
+says "things.rex v0.6.7"
+REX_DIR=$ROOT/none run 0 --uninstall
+
+CASE="a Rex without block plugins, and none"
+printf '#!/bin/sh\nexit 1\n' >"$ROOT/old/rex"
 REX_DIR=$ROOT/old run 1
 says "Update Rex for Mac to 1.0.2"
 REX_DIR=$ROOT/none run 1

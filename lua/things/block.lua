@@ -6,6 +6,14 @@ local function register(name, title, is_demo)
 	local function app_of(self)
 		return App.of(self, is_demo)
 	end
+	local function press(self, event)
+		local consumed = keys.press(app_of(self), event)
+		self:redraw()
+		return consumed
+	end
+	local function shortcut(self, args)
+		press(self, args)
+	end
 	rex.block_type({
 		name = name,
 		title = title,
@@ -16,10 +24,18 @@ local function register(name, title, is_demo)
 		draw = function(self, frame)
 			draw.draw(app_of(self), frame)
 		end,
-		key = function(self, event)
-			keys.press(app_of(self), event)
-			self:redraw()
-		end,
+		-- Rex tries key first. Only an unconsumed key can reach its bound method.
+		key = press,
+		methods = {
+			shortcut = { title = "Shortcut", palette = false, args = { key = "string" }, run = shortcut },
+			held = {
+				title = "Held Shortcut",
+				palette = false,
+				args = { key = "string" },
+				repeats = true,
+				run = shortcut,
+			},
+		},
 		on = {
 			paste = function(self, event)
 				keys.paste(app_of(self), event.text)
