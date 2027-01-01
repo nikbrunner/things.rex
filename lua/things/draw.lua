@@ -379,13 +379,7 @@ local function draw_status(app, frame)
 		frame:print(3, 1, span(paint.cut(notice.text, frame.width - 3), notice.is_error and 9 or 12))
 		return
 	end
-	local hints, gap = rows.fit(keymap.hints(app), frame.width, width_of)
-	local x = 1 + gap
-	for _, hint in ipairs(hints) do
-		local label = paint.cut(hint[2], frame.width - x - width_of(hint[1]))
-		frame:print(x, 1, span(hint[1], 12, true), " ", span(label, 8))
-		x = x + width_of(hint[1]) + 1 + width_of(label) + gap
-	end
+	frame:hints(keymap.hints(app))
 end
 
 function M.draw(app, frame)

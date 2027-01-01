@@ -73,78 +73,83 @@ M.columns = {
 	},
 }
 
-local CHOOSE = { "↑↓", "choose" }
-local CANCEL = { "esc", "cancel" }
-local CLOSE = { "⌘↩", "close" }
-local NEXT_FIELD = { "tab", "next field" }
+local function hint(key, label, priority)
+	return { key = key, label = label, priority = priority }
+end
+
+-- Drop the typing example before the actions in a narrow popup.
+local SET = hint("↩", "set", 100)
+local CANCEL = hint("esc", "cancel", 100)
+local CLOSE = hint("⌘↩", "close", 100)
+local NEXT_FIELD = hint("tab", "next field")
 
 local OVERLAYS = {
-	when = { { "type", "fri, 4 jan, tues 8am, 17d" }, { "↩", "set" }, CANCEL },
-	deadline = { { "type", "fri, 4 jan, 17d" }, { "↩", "set" }, CANCEL },
-	tags = { { "type", "a tag" }, { "↩", "set" }, { "tab", "set, then more" }, CANCEL },
-	move = { { "type", "project, area or heading" }, { "↩", "move" }, CANCEL },
-	prompt = { { "type", "a name" }, { "↩", "done" }, CANCEL },
+	when = { hint("type", "fri, 4 jan, tues 8am, 17d"), SET, CANCEL },
+	deadline = { hint("type", "fri, 4 jan, 17d"), SET, CANCEL },
+	tags = { hint("type", "a tag"), SET, hint("tab", "set, then more"), CANCEL },
+	move = { hint("type", "project, area or heading"), hint("↩", "move", 100), CANCEL },
+	prompt = { hint("type", "a name"), hint("↩", "done", 100), CANCEL },
 }
 
 function M.hints(app)
 	local overlay, editor = app.overlay, app.editor
 	if overlay and overlay.kind == "find" then
 		return {
-			{ "type", "to narrow down" },
-			CHOOSE,
-			{ "↩", "go there" },
-			{ "esc", "back to " .. app.rows[1].text },
+			hint("type", "to narrow down"),
+			hint("↑↓", "choose", 100),
+			hint("↩", "go there", 100),
+			hint("esc", "back to " .. app.rows[1].text),
 		}
 	elseif overlay and overlay.kind == "confirm" then
-		return { { "↩", overlay.verb }, { "esc", "keep" } }
+		return { hint("↩", overlay.verb), hint("esc", "keep") }
 	elseif overlay and overlay.kind == "help" then
-		return overlay.scrolls and { { "↑↓", "scroll" }, { "esc", "close" } } or { { "esc", "close" } }
+		return overlay.scrolls and { hint("↑↓", "scroll"), hint("esc", "close") } or { hint("esc", "close") }
 	elseif overlay and overlay.base then
-		return { { "type", "8am, 20:00" }, { "↩", "set" }, CANCEL }
+		return { hint("type", "8am, 20:00"), SET, CANCEL }
 	elseif overlay then
 		return OVERLAYS[overlay.kind]
 	elseif editor and type(editor.field) == "table" then
-		return editor.typing and { { "↩", "next item" }, { "⌘K", "tick" }, NEXT_FIELD, CLOSE }
-			or { { "⌘K", "tick" }, { "⌘↑ ⌘↓", "reorder" }, NEXT_FIELD, CLOSE }
+		return editor.typing and { hint("↩", "next item"), hint("⌘K", "tick"), NEXT_FIELD, CLOSE }
+			or { hint("⌘K", "tick"), hint("⌘↑ ⌘↓", "reorder"), NEXT_FIELD, CLOSE }
 	elseif editor then
 		return {
 			CLOSE,
-			{ "⌘S", "when" },
-			{ "⇧⌘T", "tags" },
-			{ "⇧⌘C", "checklist" },
-			{ "⇧⌘D", "deadline" },
-			{ "⇧⌘M", "move" },
+			hint("⌘S", "when"),
+			hint("⇧⌘T", "tags"),
+			hint("⇧⌘C", "checklist"),
+			hint("⇧⌘D", "deadline"),
+			hint("⇧⌘M", "move"),
 		}
 	elseif app.state.focus == "sidebar" and not app:sidebar_visible() then
-		return { { "↩", "open" }, { "⌥⌘N", "project" }, { "⌘/", "to-dos" } }
+		return { hint("↩", "open"), hint("⌥⌘N", "project"), hint("⌘/", "to-dos") }
 	elseif app.state.focus == "sidebar" then
 		return {
-			{ "↑↓", "move" },
-			{ "↩", "to-dos" },
-			{ "⌥⌘N", "project" },
-			{ "⌘↑ ⌘↓", "reorder" },
-			{ "type", "to search" },
-			{ "F1", "keys" },
+			hint("↑↓", "move"),
+			hint("↩", "to-dos"),
+			hint("⌥⌘N", "project"),
+			hint("⌘↑ ⌘↓", "reorder"),
+			hint("type", "to search"),
+			hint("F1", "keys"),
 		}
 	elseif not app.wide then
-		return { { "↩", "open" }, { "⌘N", "new" }, { "⌘/", "lists" }, { "F1", "keys" } }
+		return { hint("↩", "open"), hint("⌘N", "new"), hint("⌘/", "lists"), hint("F1", "keys") }
 	elseif app.state.view == "upcoming" then
 		return {
-			{ "⌃[ ⌃]", "day earlier, later" },
-			{ "⌘S", "when" },
-			{ "⌘T", "today" },
-			{ "type", "to search" },
-			{ "F1", "keys" },
+			hint("⌃[ ⌃]", "day earlier, later"),
+			hint("⌘S", "when"),
+			hint("⌘T", "today"),
+			hint("type", "to search"),
+			hint("F1", "keys"),
 		}
 	end
 	return {
-		{ "↑↓", "move" },
-		{ "↩", "open" },
-		{ "⌘K", "done" },
-		{ "⌘N", "new" },
-		{ "⌘S", "when" },
-		{ "type", "to search" },
-		{ "F1", "keys" },
+		hint("↑↓", "move"),
+		hint("↩", "open"),
+		hint("⌘K", "done"),
+		hint("⌘N", "new"),
+		hint("⌘S", "when"),
+		hint("type", "to search"),
+		hint("F1", "keys"),
 	}
 end
 

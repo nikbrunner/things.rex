@@ -86,8 +86,17 @@ function Frame:cut_bottom(cells)
 	return frame(self.width, math.max(0, self.height - cells)), frame(self.width, math.min(cells, self.height))
 end
 
-function Frame:row()
-	return frame(self.width, 1)
+function Frame:row(y)
+	local row = frame(self.width, 1)
+	if y == self.height then
+		self.last_row = row
+	end
+	return row
+end
+
+function Frame:hints(hints)
+	assert(hints and hints[1], "missing footer hints")
+	self.shortcuts = hints
 end
 
 function Frame:apply() end
@@ -97,6 +106,7 @@ function Frame:print(x, y, ...)
 	for i = 1, select("#", ...) do
 		assert(type(select(i, ...)) == "string")
 	end
+	self.text = ...
 end
 
 -- Things
@@ -275,7 +285,9 @@ local painter = require("things.draw")
 local block, timers
 
 function draw()
-	painter.draw(App.of(block), frame(size[1], size[2]))
+	local screen = frame(size[1], size[2])
+	painter.draw(App.of(block), screen)
+	return screen.last_row
 end
 
 local function start(state, options)
@@ -1403,6 +1415,22 @@ test("the full load waits for a box to close", function()
 	press("esc")
 	wait(0.9)
 	assert(app.snapshot ~= snapshot)
+end)
+
+test("the footer follows the open box and gives errors the whole row", function()
+	local app = open_block()
+	eq(draw().shortcuts[2].label, "open")
+	press("cmd+s")
+	local hints = draw().shortcuts
+	eq(hints[1].key, "type")
+	eq(hints[2].label, "set")
+	eq(hints[3].label, "cancel")
+	local example = hints[1].priority or 0
+	assert(hints[2].priority > example and hints[3].priority > example)
+	app:say("Not saved", true)
+	local footer = draw()
+	eq(footer.text, "Not saved")
+	eq(footer.shortcuts, nil)
 end)
 
 test("every size can be drawn", function()

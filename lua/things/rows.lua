@@ -127,30 +127,4 @@ function M.scroll(top, first, last, height, total)
 	return math.max(0, math.min(top, total - height))
 end
 
--- The hints of the status line that fit, and the gap between them. The longest go first.
-function M.fit(hints, width, width_of)
-	local kept = {}
-	for i, hint in ipairs(hints) do
-		kept[i] = hint
-	end
-	while true do
-		local cells, longest = 0, 1
-		for i, hint in ipairs(kept) do
-			cells = cells + width_of(hint[1]) + width_of(hint[2]) + 1
-			if #hint[1] + #hint[2] >= #kept[longest][1] + #kept[longest][2] then
-				longest = i
-			end
-		end
-		for gap = 2, 1, -1 do
-			if cells + #kept * gap <= width then
-				return kept, gap
-			end
-		end
-		if #kept <= 1 then
-			return kept, 1
-		end
-		table.remove(kept, longest)
-	end
-end
-
 return M

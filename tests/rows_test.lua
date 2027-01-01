@@ -96,20 +96,4 @@ eq(rows.scroll(0, 40, 40, 20, 40), 20, "the end")
 eq(rows.scroll(9, 1, 1, 20, 10), 0, "a short list never scrolls")
 eq(rows.scroll(0, 5, 5, 1, 9), 4, "one line")
 
--- fit
-local function fit(width)
-	local kept, gap = rows.fit({ { "a", "one" }, { "b", "three" }, { "c", "two" } }, width, function(s)
-		return #s
-	end)
-	local labels = {}
-	for i, hint in ipairs(kept) do
-		labels[i] = hint[2]
-	end
-	return table.concat(labels, " ") .. " " .. gap
-end
-eq(fit(40), "one three two 2")
-eq(fit(20), "one three two 1", "closer together first")
-eq(fit(19), "one two 2", "then the longest goes")
-eq(fit(3), "one 1", "one always stays")
-
 print("rows ok")
