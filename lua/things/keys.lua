@@ -64,6 +64,12 @@ M.commands = {
 	["cmd+n"] = function(app)
 		app:new_todo()
 	end,
+	["cmd+c"] = function(app)
+		app:copy()
+	end,
+	["alt+cmd+c"] = function(app)
+		app:copy(true)
+	end,
 	["shift+cmd+c"] = function(app)
 		app:checklist()
 	end,

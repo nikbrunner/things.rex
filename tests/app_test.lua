@@ -388,6 +388,111 @@ local function test(name, fn)
 	tests[#tests + 1] = { name = name, fn = fn }
 end
 
+-- Copy
+
+local clipboard, start_error, exit_code
+function rex.exec(argv, options)
+	eq(#argv, 1)
+	eq(argv[1], "/usr/bin/pbcopy")
+	if start_error then
+		return nil, start_error
+	elseif exit_code then
+		return { ok = false, code = exit_code }
+	end
+	clipboard = options.stdin
+	return { ok = true, code = 0 }
+end
+
+test("cmd+c reads the whole to-do, including checklist order and dates", function()
+	local app = open_block({ { type = "project", id = "p", attributes = { title = "Kitchen" } } })
+	local a = get("a")
+	a.title, a.notes = "Café", "First line\n$(echo 'second')"
+	a["list-id"], a.tags = "p", { "Home", "Errand" }
+	a.when, a.deadline = TODAY .. "@09:30", "2026-12-25"
+	a[CHECKLIST] = { check("beans"), check("milk"), check("cups") }
+	a[CHECKLIST][2].attributes.completed = true
+	press("cmd+c")
+	eq(
+		clipboard,
+		[[# Café
+
+First line
+$(echo 'second')
+
+- [ ] beans
+- [x] milk
+- [ ] cups
+
+- Project: Kitchen
+- Tags: Home, Errand
+- When: 2026-12-23@09:30
+- Deadline: 2026-12-25]]
+	)
+	eq(app.editor, nil)
+	press("cmd+1", "cmd+c")
+	eq(clipboard, "# e")
+end)
+
+test("copy includes unsaved edits and leaves the cursor and save alone", function()
+	local app = open_block()
+	press("enter")
+	write("bc")
+	press("tab")
+	write("note")
+	press("shift+cmd+c")
+	write("one")
+	press("cmd+k", "enter")
+	write("two")
+	local sessions, field = things.sessions, app.editor.field
+	press("cmd+c")
+	eq(clipboard, "# abc\n\nnote\n\n- [x] one\n- [ ] two\n\n- When: " .. TODAY)
+	press("alt+cmd+c")
+	eq(clipboard, "things:///show?id=a")
+	eq(status(app), "Copied Things link")
+	eq(things.sessions, sessions)
+	eq(app.editor.field, field)
+	write("!")
+	wait(1)
+	eq(rows_of("a"), "one two!")
+end)
+
+test("a new to-do has no link until Things saves it", function()
+	local app = open_block()
+	press("cmd+1", "cmd+n")
+	write("draft")
+	press("cmd+c", "alt+cmd+c")
+	eq(clipboard, "# draft")
+	eq(status(app), "Things hasn’t saved this to-do yet")
+	wait(1)
+	press("alt+cmd+c")
+	eq(clipboard, "things:///show?id=new1")
+end)
+
+test("only a single to-do can be copied, and only Markdown needs a lookup", function()
+	local app = open_block()
+	things.refuses = "FindItems"
+	press("alt+cmd+c")
+	eq(clipboard, "things:///show?id=a")
+	press("cmd+c")
+	eq(status(app), "refused")
+	press("shift+down", "alt+cmd+c")
+	eq(status(app), "Select one to-do to copy")
+	eq(clipboard, "things:///show?id=a")
+end)
+
+test("copy reports both a missing pbcopy and a failed exit", function()
+	local app = open_block()
+	start_error = "missing"
+	press("cmd+c")
+	start_error = nil
+	eq(status(app), "Could not copy: missing")
+	exit_code = 1
+	press("alt+cmd+c")
+	exit_code = nil
+	eq(status(app), "Could not copy: pbcopy exited with 1")
+	assert(app:notice().is_error)
+end)
+
 -- Undo
 
 test("cmd+z in an open to-do takes back text, and shift+cmd+z brings it again", function()

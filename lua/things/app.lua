@@ -631,6 +631,69 @@ function App:closed_targets()
 	return items
 end
 
+local function markdown(item, place)
+	local a, parts, checklist, details = item.attributes, {}, {}, {}
+	if a.title and a.title ~= "" then
+		parts[#parts + 1] = "# " .. a.title
+	end
+	if a.notes and a.notes ~= "" then
+		parts[#parts + 1] = a.notes
+	end
+	for i, row in ipairs(a["checklist-items"] or {}) do
+		checklist[i] = (lists.is_done(row) and "- [x] " or "- [ ] ") .. (row.attributes.title or "")
+	end
+	if checklist[1] then
+		parts[#parts + 1] = table.concat(checklist, "\n")
+	end
+	local function detail(label, value)
+		if value and value ~= "" then
+			details[#details + 1] = "- " .. label .. ": " .. value
+		end
+	end
+	detail("Project", place and place.type == "project" and place.attributes.title)
+	detail("Tags", table.concat(a.tags or {}, ", "))
+	detail("When", a.when)
+	detail("Deadline", a.deadline)
+	detail(a.canceled and "Canceled" or "Completed", a["completion-date"])
+	if details[1] then
+		parts[#parts + 1] = table.concat(details, "\n")
+	end
+	return table.concat(parts, "\n\n")
+end
+
+function App:copy(as_link)
+	local items = self:targets()
+	if #items ~= 1 or items[1].type ~= "to-do" then
+		return self:say("Select one to-do to copy", true)
+	end
+	local item = items[1]
+	local text
+	if as_link then
+		if not item.id then
+			return self:say("Things hasn’t saved this to-do yet", true)
+		end
+		text = "things:///show?id=" .. item.id
+	else
+		if not self.editor then
+			local err
+			item, err = self.store:detail(item)
+			if err then
+				return self:say(err, true)
+			end
+		elseif not item:has_content() then
+			return self:say("This to-do is still empty", true)
+		end
+		text = markdown(item, lists.place(self:index(), item))
+	end
+	local result, err = rex.exec({ "/usr/bin/pbcopy" }, { stdin = text, timeout = 5 })
+	if not result then
+		return self:say("Could not copy: " .. err, true)
+	elseif not result.ok then
+		return self:say("Could not copy: pbcopy exited with " .. result.code, true)
+	end
+	self:say(as_link and "Copied Things link" or "Copied to-do as Markdown")
+end
+
 -- Writing
 
 -- Runs a change and loads what it did. `note` says what the list itself doesn't show.

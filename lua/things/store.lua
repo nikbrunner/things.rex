@@ -1902,8 +1902,18 @@ local function write_new(call, edit, now)
 	return true
 end
 
--- Reads the to-do again, since the loaded copy can be seconds old. Without an answer it opens
--- the copy and returns the error next to the edit.
+-- Read the to-do again, since the list can be seconds old. Without an answer the editor can
+-- still open the listed copy and show the error alongside it.
+function Store:detail(item)
+	local found, err = self:run(function(call)
+		return lookup(call, { item })
+	end)
+	if found and not found[item.id] then
+		return nil, name(item) .. " is no longer in Things"
+	end
+	return found and found[item.id] or item, err
+end
+
 function Store:open(item)
 	if self.edit then
 		local ok, err = self:close(self.edit)
@@ -1911,13 +1921,10 @@ function Store:open(item)
 			return nil, err
 		end
 	end
-	local found, err = self:run(function(call)
-		return lookup(call, { item })
-	end)
-	if found and not found[item.id] then
-		return nil, name(item) .. " is no longer in Things"
+	local fresh, err = self:detail(item)
+	if not fresh then
+		return nil, err
 	end
-	local fresh = found and found[item.id] or item
 	local edit = new_edit({ type = item.type, id = item.id, attributes = copy(fresh.attributes) })
 	for _, row in ipairs(edit.attributes[CHECKLIST] or {}) do
 		row.dirty = {}

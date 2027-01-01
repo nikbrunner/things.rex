@@ -77,7 +77,7 @@ If you say no to a project, the agent adds the session name to `~/.local/state/t
 
 ## How the keys work
 
-Things and Rex use many of the same shortcuts: `⌘N`, `⌘K`, `⌘T`, `⌘D`, `⌘1` to `⌘6` and more, 28 in all. `setup()` binds each of them once and looks at the focus when you press it:
+things.rex and Rex share 29 shortcuts, including `⌘C`, `⌘N`, `⌘K`, `⌘T`, `⌘D` and `⌘1` to `⌘6`. `setup()` binds each of them once and looks at the focus when you press it:
 
 - With the focus in things.rex, the key goes to things.rex.
 - Everywhere else it does what your Rex config bound to it, or what Rex does by default.
@@ -294,6 +294,8 @@ A small number is a fraction and a bigger one counts cells, which are columns or
 | `⌘N`, `space`          | New to-do below the selected one, in its section             |
 | `⌥⌘N`, `⇧⌘N`           | New project, new heading                                     |
 | `⇧⌘C`                  | Checklist                                                    |
+| `⌘C`                   | Copy the selected or open to-do as Markdown                  |
+| `⌥⌘C`                  | Copy a link to the to-do in Things                           |
 | `⌘D`                   | Duplicate                                                    |
 | `↩`, `⌘↩`              | Open a to-do, close it                                       |
 | `⌘K`, `⌥⌘K`            | Complete (or tick a checklist item), cancel                  |
@@ -316,6 +318,8 @@ A small number is a fraction and a bigger one counts cells, which are columns or
 | `↑`, `↓`               | Move, with `⌥` to the first or last, with `⇧` select several |
 | `⌘A`                   | Select all                                                   |
 | `esc`                  | Close the box, the to-do or the popup                        |
+
+`⌘C` copies the title, notes and checklist, including which items you checked. It includes the project, tags and dates when set. In an open to-do, it copies your latest edits even before Things saves them.
 
 ## Something broken?
 
@@ -350,7 +354,6 @@ It never opens the Things database, and no AI is involved: the MCP server is onl
 ## Roadmap
 
 - A dedicated Vim mode that you turn on, with `j` and `k` in the lists
-- A shortcut that copies the content of a to-do
 
 ## Development
 
