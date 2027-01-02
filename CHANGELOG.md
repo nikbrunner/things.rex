@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.7.0](https://github.com/nikbrunner/things.rex/compare/v0.6.7...v0.7.0) (2027-01-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* things.rex requires Rex server 1.1.0-preview.5 or newer. Block shortcuts take priority over global bindings even when those bindings come after `setup()`.
+
+### Features
+
+* copy a to-do as Markdown or a Things link ([c1d1bbc](https://github.com/nikbrunner/things.rex/commit/c1d1bbc530d50de5d61b117c4804a54328c74fca))
+* copy Things links as Markdown with the to-do title ([31f157b](https://github.com/nikbrunner/things.rex/commit/31f157b193a647a8eea804cc8a319857d20e3275))
+
+
+### Refactors
+
+* let Rex fit and draw footer hints ([f51c5ff](https://github.com/nikbrunner/things.rex/commit/f51c5fff97cc5ca4ff7115e07878ec3c4a408feb))
+* let Rex route shortcuts by focus ([6996382](https://github.com/nikbrunner/things.rex/commit/6996382d60d2b0729f3960c301d08d2a98eaa7fc))
+
 ## [0.6.7](https://github.com/nikbrunner/things.rex/compare/v0.6.6...v0.6.7) (2026-12-24)
 
 ### Highlights
