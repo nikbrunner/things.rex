@@ -248,7 +248,6 @@ M.editor = {
 	tab = edit("tab", 1),
 	["shift+tab"] = edit("tab", -1),
 	enter = edit("enter"),
-	["shift+enter"] = edit("enter"),
 	backspace = edit("backspace"),
 	["shift+backspace"] = edit("backspace"),
 	["alt+backspace"] = edit("change", "delete_word"),
